@@ -1,23 +1,30 @@
-# Godot-generated editor/import cache
-/.godot/
+﻿
+# Godot 4+ cache e arquivos temporarios
+.godot/
+*.translation
 
-# Exported builds (keep source assets and project files in version control)
-/ArcticZone/
-/android/
-/build/
-/dist/
+# Builds, exportacoes Web/Windows/Android e arquivos ZIP
+build/
+builds/
+export/
+exports/
+web/
+web_export/
+html5/
+*.pck
+*.wasm
+*.zip
+*.exe
+*.apk
+*.audio.worklet.js
 
-# Local temporary and scratch files
+# Testes locais e arquivos temporarios
+*test*local*
 *.tmp
-/ArcticZone.zip
-/test.txt
-/testeplayer.jfif
-/build_cost
-/build_duration
-/gate_close_distance
-/void
-
-# Operating-system files
+*.bak
+*.log
+__pycache__/
+.venv/
+venv/
 .DS_Store
 Thumbs.db
-Desktop.ini
