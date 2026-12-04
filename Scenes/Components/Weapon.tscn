@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://dhu0mbckglumi"]
+
+[ext_resource type="Script" uid="uid://0brx225xr6t7" path="res://Scripts/Weapon.gd" id="1_weapon"]
+
+[node name="Weapon" type="Node2D" unique_id=1411406110]
+script = ExtResource("1_weapon")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1377531772]
+position = Vector2(8, 0)
+
+[node name="ColorRect" type="ColorRect" parent="Sprite2D" unique_id=2080744628]
+offset_left = -4.0
+offset_top = -2.0
+offset_right = 8.0
+offset_bottom = 2.0
+color = Color(0.8, 0.2, 0.2, 1)

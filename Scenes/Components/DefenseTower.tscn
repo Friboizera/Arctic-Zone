@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://bikf6668voo3s"]
+
+[ext_resource type="Script" uid="uid://dhuyfxunk3cir" path="res://Scripts/DefenseTower.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bc6qm2mi61nx0" path="res://Assets/Sprites/Tower/tower_sheet_new.png" id="2_texture"]
+[ext_resource type="PackedScene" uid="uid://dhu0mbckglumi" path="res://Scenes/Components/Weapon.tscn" id="3_weapon"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fire"]
+atlas = ExtResource("2_texture")
+region = Rect2(344, 0, 344, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_eject"]
+atlas = ExtResource("2_texture")
+region = Rect2(688, 0, 344, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_recover"]
+atlas = ExtResource("2_texture")
+region = Rect2(1032, 0, 344, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 344, 768)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_tower"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fire")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_eject")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_recover")
+}],
+"loop": 1,
+"name": &"fire",
+"speed": 60.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 1.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tower"]
+size = Vector2(32, 32)
+
+[node name="DefenseTower" type="StaticBody2D" unique_id=817225591]
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1213450296]
+scale = Vector2(0.15, 0.15)
+sprite_frames = SubResource("SpriteFrames_tower")
+animation = &"idle"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1617034228]
+shape = SubResource("RectangleShape2D_tower")
+
+[node name="Weapon" parent="." unique_id=1988658875 instance=ExtResource("3_weapon")]
+visible = false
+position = Vector2(12, 0)

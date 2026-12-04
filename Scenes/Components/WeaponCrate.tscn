@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://cw1dysq040ggj"]
+
+[ext_resource type="Script" uid="uid://ulbcg62f22mq" path="res://Scripts/WeaponCrate.gd" id="1_crate"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
+size = Vector2(36, 36)
+
+[node name="WeaponCrate" type="Area2D" unique_id=1100499739]
+script = ExtResource("1_crate")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1941162587]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=382397791]
+shape = SubResource("RectangleShape2D_crate")

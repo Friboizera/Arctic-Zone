@@ -1,0 +1,68 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://Scripts/TorchPickup.gd" id="1_torch"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Tocha/tocha_sheet_clean.png" id="2_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_torch_0"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 380, 171, 200)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_torch_1"]
+atlas = ExtResource("2_sheet")
+region = Rect2(171, 380, 170, 200)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_torch_2"]
+atlas = ExtResource("2_sheet")
+region = Rect2(341, 380, 171, 200)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_torch_3"]
+atlas = ExtResource("2_sheet")
+region = Rect2(512, 380, 171, 200)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_torch_4"]
+atlas = ExtResource("2_sheet")
+region = Rect2(683, 380, 170, 200)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_torch_5"]
+atlas = ExtResource("2_sheet")
+region = Rect2(853, 380, 171, 200)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_torch"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_torch_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_torch_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_torch_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_torch_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_torch_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_torch_5")
+}],
+"loop": true,
+"name": &"burning",
+"speed": 8.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_torch"]
+radius = 22.5
+
+[node name="TorchPickup" type="Area2D"]
+script = ExtResource("1_torch")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.12, 0.12)
+sprite_frames = SubResource("SpriteFrames_torch")
+animation = &"burning"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_torch")

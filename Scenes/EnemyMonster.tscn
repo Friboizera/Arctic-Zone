@@ -1,0 +1,127 @@
+[gd_scene format=3 uid="uid://dcf04xujo2746"]
+
+[ext_resource type="Script" uid="uid://sn3drnhqcw1s" path="res://Scripts/EnemyMonster.gd" id="1_monster"]
+[ext_resource type="Texture2D" uid="uid://cwlnoqcjg17pq" path="res://Assets/Sprites/Monters/Monster_1.jpg" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://bpc1hitmrhonb" path="res://Assets/Sprites/Monters/monster2_clean.png" id="3_eunew"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w1"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 160, 160)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xntiy"]
+atlas = ExtResource("3_eunew")
+region = Rect2(0, 0, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oxojw"]
+atlas = ExtResource("3_eunew")
+region = Rect2(160, 0, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6pily"]
+atlas = ExtResource("3_eunew")
+region = Rect2(320, 0, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m2xrl"]
+atlas = ExtResource("3_eunew")
+region = Rect2(480, 0, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mpefj"]
+atlas = ExtResource("3_eunew")
+region = Rect2(0, 213, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ob1m4"]
+atlas = ExtResource("3_eunew")
+region = Rect2(160, 213, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_emgmx"]
+atlas = ExtResource("3_eunew")
+region = Rect2(320, 213, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lmgxy"]
+atlas = ExtResource("3_eunew")
+region = Rect2(480, 213, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bos06"]
+atlas = ExtResource("3_eunew")
+region = Rect2(0, 426, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pdu5x"]
+atlas = ExtResource("3_eunew")
+region = Rect2(160, 426, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6uw40"]
+atlas = ExtResource("3_eunew")
+region = Rect2(320, 426, 160, 213)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_n08ju"]
+atlas = ExtResource("3_eunew")
+region = Rect2(480, 426, 160, 213)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_monster"]
+resource_local_to_scene = true
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w1")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xntiy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oxojw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6pily")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m2xrl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mpefj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ob1m4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_emgmx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lmgxy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bos06")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pdu5x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6uw40")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_n08ju")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 12.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_monster"]
+size = Vector2(36, 36)
+
+[node name="EnemyMonster" type="CharacterBody2D" unique_id=689162507]
+script = ExtResource("1_monster")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1207253284]
+position = Vector2(0.08, 0.08)
+scale = Vector2(0.5, 0.5)
+sprite_frames = SubResource("SpriteFrames_monster")
+animation = &"walk"
+frame = 1
+frame_progress = 0.32707816
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=520424864]
+shape = SubResource("RectangleShape2D_monster")

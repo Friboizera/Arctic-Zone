@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/CyborgBear.gd" id="1_bear"]
+[ext_resource type="PackedScene" path="res://Scenes/Components/Weapon.tscn" id="2_weapon"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bear"]
+size = Vector2(36, 36)
+
+[node name="CyborgBear" type="StaticBody2D"]
+script = ExtResource("1_bear")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+
+[node name="ColorRect" type="ColorRect" parent="Sprite2D"]
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+color = Color(0.85, 0.85, 0.9, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_bear")
+
+[node name="Weapon" parent="." instance=ExtResource("2_weapon")]

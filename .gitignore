@@ -1,0 +1,23 @@
+# Godot-generated editor/import cache
+/.godot/
+
+# Exported builds (keep source assets and project files in version control)
+/ArcticZone/
+/android/
+/build/
+/dist/
+
+# Local temporary and scratch files
+*.tmp
+/ArcticZone.zip
+/test.txt
+/testeplayer.jfif
+/build_cost
+/build_duration
+/gate_close_distance
+/void
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini

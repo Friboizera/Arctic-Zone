@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://bgok4lbvpqfst"]
+
+[ext_resource type="Script" uid="uid://dqw8lwd0c1nvr" path="res://Scripts/BuildZone.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://d3raaunhtb0c" path="res://Assets/Sprites/wall/wall_clean.png" id="2_47ek2"]
+[ext_resource type="Texture2D" uid="uid://c56euagi4q16l" path="res://Assets/Sprites/wall/door_sprite.png" id="3_chhn3"]
+[ext_resource type="Texture2D" uid="uid://ktsfkkkheoh" path="res://Assets/Sprites/BuildZone/BuildZone.png" id="4_build_zone"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
+size = Vector2(48, 48)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cost_panel"]
+bg_color = Color(0.0352941, 0.0784314, 0.121569, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.219608, 0.776471, 0.921569, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+
+[node name="BuildZone" type="Area2D" unique_id=428165421]
+script = ExtResource("1_script")
+
+[node name="BuildZoneSprite" type="Sprite2D" parent="." unique_id=955718667]
+texture_filter = 1
+scale = Vector2(0.1, 0.1)
+texture = ExtResource("4_build_zone")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=933739674]
+shape = SubResource("RectangleShape2D_1")
+
+[node name="CostPanel" type="PanelContainer" parent="." unique_id=1559929161]
+offset_left = -43.0
+offset_top = 27.0
+offset_right = 43.0
+offset_bottom = 49.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_cost_panel")
+
+[node name="CostLabel" type="Label" parent="CostPanel" unique_id=1559929162]
+layout_mode = 2
+text = "20 cristais"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.780392, 0.941176, 1, 1)
+theme_override_colors/font_outline_color = Color(0.0352941, 0.0784314, 0.121569, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 12
+
+[node name="ProgressBar" type="ProgressBar" parent="." unique_id=1683832437]
+offset_left = -24.0
+offset_top = -32.0
+offset_right = 24.0
+offset_bottom = -24.0
+show_percentage = false
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1441214431]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=1036660511]
+shape = SubResource("RectangleShape2D_1")
+
+[node name="WallSprite" type="Sprite2D" parent="." unique_id=2116868224]
+texture_filter = 1
+scale = Vector2(0.0546875, 0.0546875)
+texture = ExtResource("2_47ek2")
+
+[node name="DoorSprite" type="Sprite2D" parent="." unique_id=1095615227]
+texture_filter = 1
+scale = Vector2(0.125, 0.055555)
+texture = ExtResource("3_chhn3")
+hframes = 4

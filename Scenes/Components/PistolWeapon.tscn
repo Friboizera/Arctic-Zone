@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Weapon.gd" id="1_weapon"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Guns/pistol.png" id="2_sheet"]
+[ext_resource type="PackedScene" path="res://Scenes/Components/Bullet.tscn" id="3_bullet"]
+
+[node name="PistolWeapon" type="Node2D"]
+script = ExtResource("1_weapon")
+fire_rate = 0.4
+weapon_name = "Pistol"
+bullet_damage = 15.0
+bullet_speed = 600.0
+bullet_lifetime = 0.9
+muzzle_offset = Vector2(18, 0)
+sprite_sheet = ExtResource("2_sheet")
+sprite_scale = 0.12
+sprite_offset = Vector2(-3, -6)
+bullet_scene = ExtResource("3_bullet")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]

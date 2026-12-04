@@ -1,0 +1,54 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://Scripts/SpiderMother.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Monters/spider1_clean.png" id="2_texture"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mother_0"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 512, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mother_1"]
+atlas = ExtResource("2_texture")
+region = Rect2(512, 0, 512, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mother_2"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 512, 512, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mother_3"]
+atlas = ExtResource("2_texture")
+region = Rect2(512, 512, 512, 512)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_mother"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mother_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mother_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mother_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mother_3")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 5.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_mother"]
+radius = 21.0
+
+[node name="SpiderMother" type="CharacterBody2D"]
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.16, 0.16)
+sprite_frames = SubResource("SpriteFrames_mother")
+animation = &"walk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_mother")

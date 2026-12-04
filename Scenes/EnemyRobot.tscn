@@ -1,0 +1,84 @@
+[gd_scene format=3 uid="uid://cysg1jlggt25a"]
+
+[ext_resource type="Script" uid="uid://diq8btl7r4hn1" path="res://Scripts/EnemyRobot.gd" id="1_robot"]
+[ext_resource type="Texture2D" uid="uid://c4a7nfqcsiuh2" path="res://Assets/Sprites/Ciborgue/ciborgue_clean.png" id="2_pkxon"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_robot"]
+size = Vector2(40, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xy6g7"]
+atlas = ExtResource("2_pkxon")
+region = Rect2(0, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0rvm0"]
+atlas = ExtResource("2_pkxon")
+region = Rect2(256, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p00pi"]
+atlas = ExtResource("2_pkxon")
+region = Rect2(512, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ph7g1"]
+atlas = ExtResource("2_pkxon")
+region = Rect2(0, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v8abp"]
+atlas = ExtResource("2_pkxon")
+region = Rect2(768, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ydx2b"]
+atlas = ExtResource("2_pkxon")
+region = Rect2(256, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_itwtn"]
+atlas = ExtResource("2_pkxon")
+region = Rect2(512, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5bpft"]
+atlas = ExtResource("2_pkxon")
+region = Rect2(768, 512, 256, 512)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_j8u2a"]
+resource_local_to_scene = true
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xy6g7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0rvm0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p00pi")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ph7g1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v8abp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ydx2b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_itwtn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5bpft")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 7.0
+}]
+
+[node name="EnemyRobot" type="CharacterBody2D" unique_id=894501140]
+script = ExtResource("1_robot")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1977868933]
+shape = SubResource("RectangleShape2D_robot")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=652401701]
+scale = Vector2(0.2, 0.2)
+sprite_frames = SubResource("SpriteFrames_j8u2a")
+frame = 3
+frame_progress = 0.25794372

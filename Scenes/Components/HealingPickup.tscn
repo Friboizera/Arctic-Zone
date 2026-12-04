@@ -1,0 +1,68 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://Scripts/HealingPickup.gd" id="1_healing"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Cura/Cura_sheet_clean.png" id="2_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_healing_0"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 380, 171, 220)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_healing_1"]
+atlas = ExtResource("2_sheet")
+region = Rect2(171, 380, 170, 220)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_healing_2"]
+atlas = ExtResource("2_sheet")
+region = Rect2(341, 380, 171, 220)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_healing_3"]
+atlas = ExtResource("2_sheet")
+region = Rect2(512, 380, 171, 220)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_healing_4"]
+atlas = ExtResource("2_sheet")
+region = Rect2(683, 380, 170, 220)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_healing_5"]
+atlas = ExtResource("2_sheet")
+region = Rect2(853, 380, 171, 220)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_healing"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_healing_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_healing_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_healing_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_healing_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_healing_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_healing_5")
+}],
+"loop": true,
+"name": &"healing",
+"speed": 6.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_healing"]
+radius = 22.5
+
+[node name="HealingPickup" type="Area2D"]
+script = ExtResource("1_healing")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.12, 0.12)
+sprite_frames = SubResource("SpriteFrames_healing")
+animation = &"healing"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_healing")

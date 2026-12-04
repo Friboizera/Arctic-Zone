@@ -1,0 +1,64 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://Scripts/EnemyDroid.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/EnemyTank/droid_sheet_clean.png" id="2_texture"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_droid_0"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 344, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_droid_1"]
+atlas = ExtResource("2_texture")
+region = Rect2(344, 0, 344, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_droid_2"]
+atlas = ExtResource("2_texture")
+region = Rect2(688, 0, 344, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_droid_3"]
+atlas = ExtResource("2_texture")
+region = Rect2(1032, 0, 344, 768)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_droid"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_droid_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_droid_1")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_droid_0")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_droid_2")
+}],
+"loop": false,
+"name": &"shoot",
+"speed": 1.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_droid"]
+size = Vector2(14, 14)
+
+[node name="EnemyDroid" type="CharacterBody2D"]
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.15, 0.15)
+sprite_frames = SubResource("SpriteFrames_droid")
+animation = &"walk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_droid")

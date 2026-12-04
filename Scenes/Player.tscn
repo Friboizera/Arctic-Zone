@@ -1,0 +1,148 @@
+[gd_scene format=3 uid="uid://ba55xb5ib6uxd"]
+
+[ext_resource type="Script" uid="uid://baa5xuhudrpeg" path="res://Scripts/Player.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://Scenes/Components/PistolWeapon.tscn" id="2_weapon"]
+[ext_resource type="Script" uid="uid://bx6lgbi4k5maw" path="res://Scripts/CameraShake.gd" id="3_camera"]
+[ext_resource type="Texture2D" uid="uid://b8onry4ptfouv" path="res://Assets/Sprites/Player/player_walk_sheet.png" id="4_player_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dewec"]
+atlas = ExtResource("4_player_sheet")
+region = Rect2(0, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nn08x"]
+atlas = ExtResource("4_player_sheet")
+region = Rect2(256, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_52ee3"]
+atlas = ExtResource("4_player_sheet")
+region = Rect2(512, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bhhdu"]
+atlas = ExtResource("4_player_sheet")
+region = Rect2(768, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_megsn"]
+atlas = ExtResource("4_player_sheet")
+region = Rect2(0, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yoq75"]
+atlas = ExtResource("4_player_sheet")
+region = Rect2(256, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ksbbd"]
+atlas = ExtResource("4_player_sheet")
+region = Rect2(512, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_glx4g"]
+atlas = ExtResource("4_player_sheet")
+region = Rect2(768, 512, 256, 512)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_o3h8g"]
+resource_local_to_scene = true
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dewec")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dewec")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nn08x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_52ee3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bhhdu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_megsn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yoq75")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ksbbd")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_glx4g")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
+size = Vector2(16, 16)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_j8u2a"]
+radius = 225.0
+
+[node name="Player" type="CharacterBody2D" unique_id=324965718]
+script = ExtResource("1_player")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1038387750]
+scale = Vector2(0.25, 0.25)
+sprite_frames = SubResource("SpriteFrames_o3h8g")
+animation = &"idle"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1330816019]
+position = Vector2(0, 8)
+shape = SubResource("RectangleShape2D_player")
+
+[node name="Weapon" parent="." unique_id=1451356057 instance=ExtResource("2_weapon")]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=713267783]
+zoom = Vector2(1.5, 1.5)
+script = ExtResource("3_camera")
+
+[node name="SnowfallFar" type="CPUParticles2D" parent="Camera2D"]
+position = Vector2(0, -235)
+z_index = 10
+emitting = true
+amount = 160
+lifetime = 3.5
+preprocess = 2.5
+emission_shape = 3
+emission_rect_extents = Vector2(500, 110)
+direction = Vector2(0.12, 1)
+spread = 18.0
+gravity = Vector2(25, 18)
+initial_velocity_min = 40.0
+initial_velocity_max = 80.0
+angular_velocity_min = -24.0
+angular_velocity_max = 24.0
+scale_amount_min = 1.0
+scale_amount_max = 2.2
+color = Color(0.8, 0.92, 1, 0.7)
+
+[node name="SnowfallNear" type="CPUParticles2D" parent="Camera2D"]
+position = Vector2(0, -235)
+z_index = 11
+emitting = true
+amount = 60
+lifetime = 2.4
+preprocess = 1.8
+emission_shape = 3
+emission_rect_extents = Vector2(500, 100)
+direction = Vector2(0.24, 1)
+spread = 25.0
+gravity = Vector2(45, 28)
+initial_velocity_min = 100.0
+initial_velocity_max = 160.0
+angular_velocity_min = -45.0
+angular_velocity_max = 45.0
+scale_amount_min = 2.5
+scale_amount_max = 4.0
+color = Color(0.9, 0.98, 1, 0.85)
+
+[node name="MagnetArea" type="Area2D" parent="." unique_id=270851606]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MagnetArea" unique_id=868099204]
+shape = SubResource("CircleShape2D_j8u2a")

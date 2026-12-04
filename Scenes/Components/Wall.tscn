@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://boudgfglh6a1l"]
+
+[ext_resource type="Script" uid="uid://ba3hbday5id3u" path="res://Scripts/Wall.gd" id="1_wall"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(32, 32)
+
+[node name="Wall" type="StaticBody2D" unique_id=1046825439]
+script = ExtResource("1_wall")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1273681511]
+
+[node name="ColorRect" type="ColorRect" parent="Sprite2D" unique_id=709143517]
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 16.0
+color = Color(0.5, 0.3, 0.1, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1335609094]
+shape = SubResource("RectangleShape2D_wall")

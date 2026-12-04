@@ -1,0 +1,96 @@
+[gd_scene format=3 uid="uid://ciqv5lqaevyxr"]
+
+[ext_resource type="Script" uid="uid://lwrkjwmhk8q1" path="res://Scripts/Generator.gd" id="1_generator"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Nucleo/nucleo_sheetclean.png" id="2_core_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hot_0"]
+atlas = ExtResource("2_core_sheet")
+region = Rect2(0, 0, 300, 448)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hot_1"]
+atlas = ExtResource("2_core_sheet")
+region = Rect2(300, 0, 300, 448)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hot_2"]
+atlas = ExtResource("2_core_sheet")
+region = Rect2(600, 0, 300, 448)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hot_3"]
+atlas = ExtResource("2_core_sheet")
+region = Rect2(900, 0, 300, 448)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freezing_0"]
+atlas = ExtResource("2_core_sheet")
+region = Rect2(0, 448, 300, 448)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freezing_1"]
+atlas = ExtResource("2_core_sheet")
+region = Rect2(300, 448, 300, 448)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freezing_2"]
+atlas = ExtResource("2_core_sheet")
+region = Rect2(600, 448, 300, 448)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_freezing_3"]
+atlas = ExtResource("2_core_sheet")
+region = Rect2(900, 448, 300, 448)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_generator"]
+resource_local_to_scene = true
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hot_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hot_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hot_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hot_3")
+}],
+"loop": true,
+"name": &"hot",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freezing_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freezing_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freezing_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_freezing_3")
+}],
+"loop": true,
+"name": &"freezing",
+"speed": 6.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_generator"]
+size = Vector2(32, 32)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_heat"]
+radius = 150.0
+
+[node name="Generator" type="StaticBody2D" unique_id=750352923]
+script = ExtResource("1_generator")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1528950669]
+scale = Vector2(0.4, 0.4)
+sprite_frames = SubResource("SpriteFrames_generator")
+animation = &"hot"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=573941706]
+shape = SubResource("RectangleShape2D_generator")
+
+[node name="HeatZone" type="Area2D" parent="." unique_id=386752276]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HeatZone" unique_id=796003903]
+shape = SubResource("CircleShape2D_heat")
