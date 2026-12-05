@@ -1,4 +1,4 @@
-﻿
+
 # Godot 4+ cache e arquivos temporarios
 .godot/
 *.translation
@@ -28,3 +28,6 @@ __pycache__/
 venv/
 .DS_Store
 Thumbs.db
+node_modules/
+dist/
+public/ArcticZone-itchio.zip

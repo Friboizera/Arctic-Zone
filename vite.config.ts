@@ -1,0 +1,43 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+function syncArcticZonePublishFolder(): Plugin {
+  return {
+    name: 'sync-arctic-zone-publish',
+    apply: 'build',
+    closeBundle() {
+      const rootDir = process.cwd();
+      const distDir = path.resolve(rootDir, 'dist');
+      const publishDir = path.resolve(rootDir, 'ArcticZone_Publish');
+
+      if (!fs.existsSync(distDir)) return;
+
+      fs.rmSync(publishDir, { recursive: true, force: true });
+      fs.cpSync(distDir, publishDir, {
+        recursive: true,
+        filter: (src) =>
+          !src.includes(`${path.sep}aistudio`) &&
+          !src.endsWith('.zip'),
+      });
+    },
+  };
+}
+
+export default defineConfig({
+  base: './',
+  plugins: [react(), tailwindcss(), syncArcticZonePublishFolder()],
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+    hmr: false,
+  },
+  preview: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+  },
+});
