@@ -9,6 +9,9 @@ function syncArcticZonePublishFolder(): Plugin {
     name: 'sync-arctic-zone-publish',
     apply: 'build',
     closeBundle() {
+      if (process.argv.includes('--minify') && process.argv.includes('false')) {
+        return;
+      }
       const rootDir = process.cwd();
       const distDir = path.resolve(rootDir, 'dist');
       const publishDir = path.resolve(rootDir, 'ArcticZone_Publish');
@@ -29,6 +32,20 @@ function syncArcticZonePublishFolder(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), syncArcticZonePublishFolder()],
+  build: {
+    rollupOptions: {
+      output: {
+        entryFileNames: 'assets/game.js',
+        chunkFileNames: 'assets/[name].js',
+        assetFileNames: (assetInfo) => {
+          if (assetInfo.name && assetInfo.name.endsWith('.css')) {
+            return 'assets/game.css';
+          }
+          return 'assets/[name][extname]';
+        },
+      },
+    },
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,
