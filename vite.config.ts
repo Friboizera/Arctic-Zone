@@ -25,6 +25,13 @@ function syncArcticZonePublishFolder(): Plugin {
           !src.includes(`${path.sep}aistudio`) &&
           !src.endsWith('.zip'),
       });
+
+      for (const fileName of ['CAPA.jpg', 'Icon.jpg']) {
+        const srcFile = path.resolve(rootDir, fileName);
+        if (fs.existsSync(srcFile)) {
+          fs.copyFileSync(srcFile, path.resolve(publishDir, fileName));
+        }
+      }
     },
   };
 }

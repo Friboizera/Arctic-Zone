@@ -32,7 +32,7 @@ export function MainMenu({ onStart }: MainMenuProps) {
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#040911]">
       {/* Background image matching MainMenu.tscn */}
       <img
-        src="./assets/fundo_mobile.jpg"
+        src="./assets/fundo_arctic.png"
         alt=""
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-70"
         style={{ filter: 'brightness(0.75) saturate(0.95) hue-rotate(-6deg)' }}

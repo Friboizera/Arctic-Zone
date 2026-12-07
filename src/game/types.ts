@@ -2,12 +2,17 @@ export type WeaponId = 'pistol' | 'shotgun' | 'smg' | 'machinegun' | 'tower';
 
 export type EnemyType =
   | 'monster'
+  | 'monster2'
   | 'robot'
   | 'cyborg_ranged'
   | 'spider_mother'
   | 'spider_baby'
   | 'tank'
-  | 'droid';
+  | 'droid'
+  | 'spaceship'
+  | 'air_cyborg'
+  | 'scorpion_drone'
+  | 'simple_drone';
 
 export type LootType = 'crystal' | 'weapon_crate' | 'healing' | 'torch';
 
@@ -54,14 +59,24 @@ export type AssetKey =
   | 'machinegun'
   | 'projectile'
   | 'monster'
+  | 'monster2'
   | 'robot'
   | 'cyborgRanged'
   | 'tank'
   | 'droid'
+  | 'droidJr'
   | 'spiderMother'
   | 'spiderBaby'
+  | 'spaceship1'
+  | 'spaceship2'
+  | 'airCyborg'
+  | 'scorpion1'
+  | 'scorpion2'
+  | 'simpleDrone'
   | 'healing'
-  | 'torch';
+  | 'torch'
+  | 'weaponIcons'
+  | 'pickupIcons';
 
 export interface PlayerState {
   x: number;
@@ -143,6 +158,8 @@ export interface DefenseTowerEntity {
   hitFlashTimer: number;
 }
 
+export type FacingDir = 'down' | 'right' | 'up' | 'left';
+
 export type CyborgBehaviorState = 'approach' | 'burst' | 'reposition';
 
 export interface EnemyEntity {
@@ -157,18 +174,22 @@ export interface EnemyEntity {
   maxHp: number;
   speed: number;
   flipH: boolean;
+  facingDir: FacingDir;
   animTime: number;
   hitFlashTimer: number;
   // Monster & Robot
   wallAttackTimer: number;
+  attackAnimTimer: number;
   // Ranged Cyborg
   behaviorState: CyborgBehaviorState;
   shotsRemaining: number;
   shotTimer: number;
   repositionTimer: number;
   repositionSide: number;
-  // Spider Mother
+  // Spider Mother & Baby
   eggTimer: number;
+  eggAnimTimer: number;
+  spawnAnimTimer: number;
   // Tank
   cannonTimer: number;
   cannonAnimTimer: number;
@@ -180,11 +201,75 @@ export interface EnemyEntity {
   // Droid
   fireTimer: number;
   shootAnimTimer: number;
+  // Monster 2 (leap slam AoE)
+  leapCooldown: number;
+  leapTimer: number;
+  leapDuration: number;
+  leapStartX: number;
+  leapStartY: number;
+  leapTargetX: number;
+  leapTargetY: number;
+  slamAnimTimer: number;
+  // Spaceship & sub-enemies
+  shipPhase: 'move' | 'shoot' | 'deploy';
+  shipPhaseTimer: number;
+  shipOrbitAngle: number;
+  shipOrbitDir: number;
+  shipCycleCount: number;
+  shipHatchMode: 'main' | 'bay';
+  // Air Cyborg / Scorpion / Simple Drone shared
+  shadowDropTimer: number;
+  shadowDropDuration: number;
+  dropStartX: number;
+  dropStartY: number;
+  missileAnimTimer: number;
+  missileCooldown: number;
+  scorpionForm: 'ball' | 'unfold' | 'scorpion';
+  formTimer: number;
+  clawAnimTimer: number;
+}
+
+export type DeathAnimType =
+  | 'monster'
+  | 'monster2'
+  | 'droid'
+  | 'droid_jr'
+  | 'cyborg_ranged'
+  | 'tank'
+  | 'spider_mother'
+  | 'spider_baby'
+  | 'spaceship'
+  | 'air_cyborg'
+  | 'scorpion_drone'
+  | 'simple_drone'
+  | 'wall'
+  | 'gate'
+  | 'tower';
+
+export interface DeathAnimEntity {
+  type: DeathAnimType;
+  x: number;
+  y: number;
+  timer: number;
+  duration: number;
+  flipH?: boolean;
+  rotation?: number;
 }
 
 export interface ProjectileEntity {
   id: number;
-  owner: 'player' | 'tower' | 'cyborg' | 'tank' | 'droid';
+  owner:
+    | 'player'
+    | 'tower'
+    | 'robot'
+    | 'cyborg'
+    | 'tank'
+    | 'droid'
+    | 'spaceship'
+    | 'air_cyborg'
+    | 'air_missile'
+    | 'scorpion_laser'
+    | 'simple_drone';
   x: number;
   y: number;
   vx: number;
@@ -193,6 +278,8 @@ export interface ProjectileEntity {
   damage: number;
   lifetime: number;
   radius: number;
+  aoeRadius?: number;
+  sourceEnemyId?: number;
 }
 
 export interface LootEntity {
@@ -214,6 +301,7 @@ export interface DeathParticle {
   size: number;
   life: number;
   maxLife: number;
+  color?: string;
 }
 
 export interface SnowParticle {

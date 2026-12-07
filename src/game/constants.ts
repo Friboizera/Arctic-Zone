@@ -5,7 +5,7 @@ export const CAMERA_ZOOM = 1.5;
 export const GENERATOR_POS: Vec2 = { x: 576, y: 324 };
 export const PLAYER_START_POS: Vec2 = { x: 576, y: 120 };
 export const BACKGROUND_POS: Vec2 = { x: 576, y: 324 };
-export const BACKGROUND_SCALE = 1.3;
+export const BACKGROUND_SCALE = 1.55;
 
 export const PLAYER_MAX_SPEED = 180;
 export const PLAYER_COLD_SPEED = 80;
@@ -16,22 +16,18 @@ export const PLAYER_TEMP_DRAIN_PER_SEC = 5;
 export const PLAYER_FREEZE_DAMAGE = 5;
 export const PLAYER_FREEZE_INTERVAL = 1.0;
 export const PLAYER_MAGNET_RADIUS = 225;
-export const PLAYER_WEAPON_MOUNT_OFFSET: Vec2 = { x: 0, y: 28 };
+export const PLAYER_WEAPON_MOUNT_OFFSET: Vec2 = { x: 0, y: 2 };
 export const PLAYER_BACKSTEP_SPEED = 300;
 export const PLAYER_BACKSTEP_DURATION = 0.32;
 
 export const WALK_FRAME_OFFSETS: Vec2[] = [
   { x: 0, y: 0 },
-  { x: 20, y: 0 },
-  { x: 39, y: 0 },
-  { x: 69, y: 0 },
-  { x: 13, y: 160 },
-  { x: 33, y: 160 },
-  { x: 9, y: 160 },
-  { x: 74, y: 160 },
+  { x: 0, y: 0 },
+  { x: 0, y: 0 },
+  { x: 0, y: 0 },
 ];
 
-export const WEAPON_WALK_BOB: number[] = [0.0, 1.2, 0.0, -1.2, 0.0, -1.2, 0.0, 1.2];
+export const WEAPON_WALK_BOB: number[] = [0.0, 1.0, 0.0, -1.0];
 
 export const GENERATOR_MAX_HEALTH = 500;
 export const GENERATOR_BASE_HEAT_RADIUS = 150;
@@ -56,7 +52,7 @@ export const WALL_MAX_HP = 200;
 export const GATE_MAX_HP = 500;
 export const TOWER_MAX_HP = 500;
 export const TOWER_DETECTION_RANGE = 250;
-export const TOWER_REBUILD_COST = 20;
+export const TOWER_REBUILD_COST = 15;
 export const TOWER_REBUILD_DURATION = 1.0;
 
 export const WEAPONS: Record<WeaponId, WeaponConfig> = {
@@ -69,10 +65,10 @@ export const WEAPONS: Record<WeaponId, WeaponConfig> = {
     bulletLifetime: 0.9,
     projectileCount: 1,
     spreadAngleDegrees: 0,
-    muzzleOffset: { x: 18, y: 0 },
+    muzzleOffset: { x: 36, y: -2 },
     spriteKey: 'pistol',
-    spriteScale: 0.12,
-    spriteOffset: { x: -3, y: -6 },
+    spriteScale: 0.175,
+    spriteOffset: { x: 4, y: 0 },
   },
   shotgun: {
     id: 'shotgun',
@@ -83,10 +79,10 @@ export const WEAPONS: Record<WeaponId, WeaponConfig> = {
     bulletLifetime: 0.35,
     projectileCount: 9,
     spreadAngleDegrees: 8,
-    muzzleOffset: { x: 30, y: 0 },
+    muzzleOffset: { x: 40, y: -2 },
     spriteKey: 'shotgun',
-    spriteScale: 0.16,
-    spriteOffset: { x: -3, y: 0 },
+    spriteScale: 0.19,
+    spriteOffset: { x: 3, y: 0 },
   },
   smg: {
     id: 'smg',
@@ -97,10 +93,10 @@ export const WEAPONS: Record<WeaponId, WeaponConfig> = {
     bulletLifetime: 0.9,
     projectileCount: 1,
     spreadAngleDegrees: 0,
-    muzzleOffset: { x: 32, y: 0 },
+    muzzleOffset: { x: 38, y: -2 },
     spriteKey: 'smg',
-    spriteScale: 0.16,
-    spriteOffset: { x: -2, y: -5 },
+    spriteScale: 0.185,
+    spriteOffset: { x: 3, y: 0 },
   },
   machinegun: {
     id: 'machinegun',
@@ -111,10 +107,10 @@ export const WEAPONS: Record<WeaponId, WeaponConfig> = {
     bulletLifetime: 0.9,
     projectileCount: 1,
     spreadAngleDegrees: 0,
-    muzzleOffset: { x: 33, y: 0 },
+    muzzleOffset: { x: 44, y: 0 },
     spriteKey: 'machinegun',
-    spriteScale: 0.16,
-    spriteOffset: { x: -2, y: -4 },
+    spriteScale: 0.175,
+    spriteOffset: { x: 2, y: 1 },
   },
   tower: {
     id: 'tower',
@@ -163,7 +159,7 @@ export const INITIAL_BUILD_ZONES: InitialBuildZoneConfig[] = [
   {
     x: 370,
     y: 324,
-    buildCost: 25,
+    buildCost: 10,
     buildDuration: 1.0,
     spawnPerimeterGroup: true,
     perimeterGroupId: 'left',
@@ -173,7 +169,7 @@ export const INITIAL_BUILD_ZONES: InitialBuildZoneConfig[] = [
   {
     x: 576,
     y: 115,
-    buildCost: 25,
+    buildCost: 10,
     buildDuration: 1.0,
     spawnPerimeterGroup: true,
     perimeterGroupId: 'top',
@@ -183,7 +179,7 @@ export const INITIAL_BUILD_ZONES: InitialBuildZoneConfig[] = [
   {
     x: 780,
     y: 326,
-    buildCost: 25,
+    buildCost: 10,
     buildDuration: 1.0,
     spawnPerimeterGroup: true,
     perimeterGroupId: 'right',
@@ -193,7 +189,7 @@ export const INITIAL_BUILD_ZONES: InitialBuildZoneConfig[] = [
   {
     x: 576,
     y: 530,
-    buildCost: 25,
+    buildCost: 10,
     buildDuration: 1.0,
     spawnPerimeterGroup: true,
     perimeterGroupId: 'bottom',
@@ -203,7 +199,7 @@ export const INITIAL_BUILD_ZONES: InitialBuildZoneConfig[] = [
   {
     x: 326,
     y: 70,
-    buildCost: 20,
+    buildCost: 15,
     buildDuration: 1.0,
     spawnPerimeterGroup: false,
     perimeterGroupId: '',
@@ -213,7 +209,7 @@ export const INITIAL_BUILD_ZONES: InitialBuildZoneConfig[] = [
   {
     x: 824,
     y: 70,
-    buildCost: 20,
+    buildCost: 15,
     buildDuration: 1.0,
     spawnPerimeterGroup: false,
     perimeterGroupId: '',
@@ -223,7 +219,7 @@ export const INITIAL_BUILD_ZONES: InitialBuildZoneConfig[] = [
   {
     x: 326,
     y: 576,
-    buildCost: 20,
+    buildCost: 15,
     buildDuration: 1.0,
     spawnPerimeterGroup: false,
     perimeterGroupId: '',
@@ -233,7 +229,7 @@ export const INITIAL_BUILD_ZONES: InitialBuildZoneConfig[] = [
   {
     x: 824,
     y: 576,
-    buildCost: 20,
+    buildCost: 15,
     buildDuration: 1.0,
     spawnPerimeterGroup: false,
     perimeterGroupId: '',

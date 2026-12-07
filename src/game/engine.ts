@@ -45,10 +45,12 @@ import {
 import { renderGame } from './renderer';
 import {
   BuildZoneEntity,
+  DeathAnimEntity,
   DeathParticle,
   DefenseTowerEntity,
   EnemyEntity,
   EnemyType,
+  FacingDir,
   GeneratorState,
   HudSnapshot,
   LootEntity,
@@ -87,10 +89,35 @@ function aabbOverlap(
   return Math.abs(ax - bx) < ahw + bhw && Math.abs(ay - by) < ahh + bhh;
 }
 
+function vectorToFacingDir(dx: number, dy: number): FacingDir {
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return dx >= 0 ? 'right' : 'left';
+  }
+  return dy >= 0 ? 'down' : 'up';
+}
+
+function vectorToFacingDirStable(current: FacingDir, dx: number, dy: number): FacingDir {
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  // Require a 28% directional margin before switching between horizontal and vertical facing
+  if (current === 'up' || current === 'down') {
+    if (ax > ay * 1.28) {
+      return dx >= 0 ? 'right' : 'left';
+    }
+    return dy >= 0 ? 'down' : 'up';
+  }
+  if (ay > ax * 1.28) {
+    return dy >= 0 ? 'down' : 'up';
+  }
+  return dx >= 0 ? 'right' : 'left';
+}
+
 function getEnemyHalfExtents(type: EnemyType): { hw: number; hh: number; yOff: number } {
   switch (type) {
     case 'monster':
       return { hw: 18, hh: 18, yOff: 0 };
+    case 'monster2':
+      return { hw: 19, hh: 19, yOff: 0 };
     case 'robot':
       return { hw: 20, hh: 24, yOff: 0 };
     case 'cyborg_ranged':
@@ -103,11 +130,20 @@ function getEnemyHalfExtents(type: EnemyType): { hw: number; hh: number; yOff: n
       return { hw: 21, hh: 21, yOff: 0 };
     case 'spider_baby':
       return { hw: 9, hh: 9, yOff: 0 };
+    case 'spaceship':
+      return { hw: 52, hh: 36, yOff: 0 };
+    case 'air_cyborg':
+      return { hw: 18, hh: 20, yOff: 0 };
+    case 'scorpion_drone':
+      return { hw: 13, hh: 11, yOff: 0 };
+    case 'simple_drone':
+      return { hw: 10, hh: 10, yOff: 0 };
   }
 }
 
 export class ArcticGameEngine {
   private nextId = 1;
+  private monsterSpawnCounter = 0;
   private width = 1280;
   private height = 720;
 
@@ -150,6 +186,7 @@ export class ArcticGameEngine {
   private enemies: EnemyEntity[] = [];
   private projectiles: ProjectileEntity[] = [];
   private loots: LootEntity[] = [];
+  private deathAnims: DeathAnimEntity[] = [];
   private deathParticles: DeathParticle[] = [];
   private snowParticles: SnowParticle[] = [];
   private spawners: SpawnerState[] = [];
@@ -184,6 +221,7 @@ export class ArcticGameEngine {
 
   public reset(): void {
     this.nextId = 1;
+    this.monsterSpawnCounter = 0;
     this.survivalTimeSeconds = 0;
     this.enemiesKilled = 0;
     this.gameOver = false;
@@ -263,6 +301,7 @@ export class ArcticGameEngine {
     this.enemies = [];
     this.projectiles = [];
     this.loots = [];
+    this.deathAnims = [];
     this.deathParticles = [];
 
     this.spawners = INITIAL_SPAWNERS.map((s) => ({
@@ -428,7 +467,7 @@ export class ArcticGameEngine {
   }
 
   public update(rawDt: number): void {
-    const dt = Math.min(rawDt, 0.05);
+    const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(rawDt, 0.05)) : 0;
     this.elapsedTime += dt;
 
     if (this.gameOver) {
@@ -446,6 +485,7 @@ export class ArcticGameEngine {
     this.updateEnemies(dt);
     this.updateProjectiles(dt);
     this.updateLoots(dt);
+    this.updateDeathAnims(dt);
     this.updateDeathParticles(dt);
     this.updateSnowParticles(dt);
 
@@ -471,6 +511,7 @@ export class ArcticGameEngine {
       enemies: this.enemies,
       projectiles: this.projectiles,
       loots: this.loots,
+      deathAnims: this.deathAnims,
       deathParticles: this.deathParticles,
       snowParticles: this.snowParticles,
       touchOverlay: {
@@ -823,7 +864,12 @@ export class ArcticGameEngine {
     const p = this.player;
     const cfg = WEAPONS[p.weaponId];
     p.shootCooldown = cfg.fireRate;
-    p.weaponFireAnimTimer = 0.085;
+    p.weaponFireAnimTimer =
+      p.weaponId === 'shotgun'
+        ? 0.36
+        : p.weaponId === 'pistol'
+          ? 0.16
+          : 0.11;
 
     const mountX = p.x + PLAYER_WEAPON_MOUNT_OFFSET.x;
     const mountY = p.y + PLAYER_WEAPON_MOUNT_OFFSET.y;
@@ -1047,6 +1093,15 @@ export class ArcticGameEngine {
     bz.hp -= amount;
     bz.hitFlashTimer = 0.12;
     if (bz.hp <= 0) {
+      const animType = bz.isGate ? 'gate' : 'wall';
+      this.deathAnims.push({
+        type: animType,
+        x: bz.x,
+        y: bz.y,
+        timer: 0.56,
+        duration: 0.56,
+        rotation: bz.rotation,
+      });
       bz.isBuilt = false;
       bz.isGateOpen = false;
       bz.doorFrame = 0;
@@ -1061,6 +1116,13 @@ export class ArcticGameEngine {
     tower.hp = Math.max(0, tower.hp - amount);
     tower.hitFlashTimer = 0.12;
     if (tower.hp <= 0) {
+      this.deathAnims.push({
+        type: 'tower',
+        x: tower.x,
+        y: tower.y,
+        timer: 0.6,
+        duration: 0.6,
+      });
       this.towers = this.towers.filter((t) => t.id !== tower.id);
       // Spawn rebuild zone for destroyed tower (exact match to DefenseTower.gd)
       this.buildZones.push({
@@ -1154,8 +1216,11 @@ export class ArcticGameEngine {
   private spawnFromSpawner(sp: SpawnerState): void {
     let type: EnemyType = 'monster';
     const hasTank = this.enemies.some((e) => e.type === 'tank');
+    const hasSpaceship = this.enemies.some((e) => e.type === 'spaceship');
 
-    if (this.survivalTimeSeconds >= 120.0 && !hasTank && Math.random() < 0.01) {
+    if (this.survivalTimeSeconds >= 150.0 && !hasSpaceship && Math.random() < 0.02) {
+      type = 'spaceship';
+    } else if (this.survivalTimeSeconds >= 120.0 && !hasTank && Math.random() < 0.01) {
       type = 'tank';
     } else if (this.survivalTimeSeconds >= 90.0 && Math.random() < 0.12) {
       type = 'spider_mother';
@@ -1167,12 +1232,25 @@ export class ArcticGameEngine {
       }
     }
 
+    // Every 4th Monster 1 spawns as Monster 2 (20% faster, same strength)
+    if (type === 'monster') {
+      this.monsterSpawnCounter += 1;
+      if (this.monsterSpawnCounter % 4 === 0) {
+        type = 'monster2';
+      }
+    }
+
     const offsetX = Math.random() * sp.regionW * Math.sign(sp.dirX);
     const offsetY = Math.random() * sp.regionH * Math.sign(sp.dirY);
     this.spawnEnemy(type, sp.x + offsetX, sp.y + offsetY);
   }
 
-  private spawnEnemy(type: EnemyType, x: number, y: number): void {
+  private spawnEnemy(
+    type: EnemyType,
+    x: number,
+    y: number,
+    dropFrom?: { x: number; y: number; duration: number },
+  ): void {
     const base: EnemyEntity = {
       id: this.nextId++,
       type,
@@ -1185,15 +1263,19 @@ export class ArcticGameEngine {
       maxHp: 30,
       speed: 75,
       flipH: false,
+      facingDir: 'down',
       animTime: Math.random() * 2,
       hitFlashTimer: 0,
       wallAttackTimer: 0,
+      attackAnimTimer: 0,
       behaviorState: 'approach',
       shotsRemaining: 0,
       shotTimer: 0,
       repositionTimer: 0,
       repositionSide: 1,
       eggTimer: 5.0,
+      eggAnimTimer: 0,
+      spawnAnimTimer: type === 'spider_baby' ? 0.42 : type === 'droid' ? 0.45 : 0,
       cannonTimer: 0,
       cannonAnimTimer: 0,
       deploymentTimer: 2.0,
@@ -1203,6 +1285,29 @@ export class ArcticGameEngine {
       deployAnimTime: 0,
       fireTimer: 0,
       shootAnimTimer: 0,
+      leapCooldown: 0.6,
+      leapTimer: 0,
+      leapDuration: 0.42,
+      leapStartX: x,
+      leapStartY: y,
+      leapTargetX: x,
+      leapTargetY: y,
+      slamAnimTimer: 0,
+      shipPhase: type === 'spaceship' ? 'deploy' : 'move',
+      shipPhaseTimer: type === 'spaceship' ? 1.65 : 2.0,
+      shipOrbitAngle: Math.atan2(y - this.generator.y, x - this.generator.x),
+      shipOrbitDir: Math.random() < 0.5 ? 1 : -1,
+      shipCycleCount: 0,
+      shipHatchMode: 'bay',
+      shadowDropTimer: dropFrom ? dropFrom.duration : 0,
+      shadowDropDuration: dropFrom ? dropFrom.duration : 0,
+      dropStartX: dropFrom ? dropFrom.x : x,
+      dropStartY: dropFrom ? dropFrom.y : y,
+      missileAnimTimer: 0,
+      missileCooldown: 1.0,
+      scorpionForm: type === 'scorpion_drone' ? 'ball' : 'scorpion',
+      formTimer: type === 'scorpion_drone' ? 0.75 : 0,
+      clawAnimTimer: 0,
     };
 
     switch (type) {
@@ -1210,6 +1315,12 @@ export class ArcticGameEngine {
         base.hp = 30;
         base.maxHp = 30;
         base.speed = 75;
+        break;
+      case 'monster2':
+        // 20% faster than Monster 1, same strength & durability
+        base.hp = 30;
+        base.maxHp = 30;
+        base.speed = 90;
         break;
       case 'robot':
         base.hp = 50;
@@ -1233,8 +1344,9 @@ export class ArcticGameEngine {
         base.speed = 100;
         break;
       case 'tank':
-        base.hp = 300;
-        base.maxHp = 300;
+        // Heavy armored war tank with high HP & armor damage resistance
+        base.hp = 750;
+        base.maxHp = 750;
         base.speed = 12;
         base.deploymentTimer = 2.0;
         break;
@@ -1243,9 +1355,163 @@ export class ArcticGameEngine {
         base.maxHp = 10;
         base.speed = 45;
         break;
+      case 'spaceship':
+        // Heavy high-resistance boss airship
+        base.hp = 1400;
+        base.maxHp = 1400;
+        base.speed = 38;
+        break;
+      case 'air_cyborg':
+        base.hp = 60;
+        base.maxHp = 60;
+        base.speed = 88;
+        break;
+      case 'scorpion_drone':
+        base.hp = 45;
+        base.maxHp = 45;
+        base.speed = 68;
+        break;
+      case 'simple_drone':
+        // Very weak flying drone: dies in 1 shot
+        base.hp = 1;
+        base.maxHp = 1;
+        base.speed = 82;
+        break;
     }
 
     this.enemies.push(base);
+  }
+
+  private findSpaceshipTarget(fromX: number, fromY: number): {
+    x: number;
+    y: number;
+    kind: 'tower' | 'wall' | 'generator';
+  } {
+    // Priority 1: Defense Towers
+    if (this.towers.length > 0) {
+      let best = this.towers[0];
+      let bestD = Infinity;
+      for (const t of this.towers) {
+        const d = Math.hypot(t.x - fromX, t.y - fromY);
+        if (d < bestD) {
+          bestD = d;
+          best = t;
+        }
+      }
+      return { x: best.x, y: best.y, kind: 'tower' };
+    }
+
+    // Priority 2: First built wall/gate in the ship's direction toward the generator
+    const gx = this.generator.x - fromX;
+    const gy = this.generator.y - fromY;
+    const gLen = Math.hypot(gx, gy) || 1;
+    const dirX = gx / gLen;
+    const dirY = gy / gLen;
+
+    let bestWall: BuildZoneEntity | null = null;
+    let bestWallDist = Infinity;
+    let fallbackWall: BuildZoneEntity | null = null;
+    let fallbackDist = Infinity;
+
+    for (const bz of this.buildZones) {
+      if (!bz.isBuilt) continue;
+      const wx = bz.x - fromX;
+      const wy = bz.y - fromY;
+      const d = Math.hypot(wx, wy) || 1;
+      if (d < fallbackDist) {
+        fallbackDist = d;
+        fallbackWall = bz;
+      }
+      const dot = (wx / d) * dirX + (wy / d) * dirY;
+      if (dot > 0.35 && d < bestWallDist) {
+        bestWallDist = d;
+        bestWall = bz;
+      }
+    }
+    const chosenWall = bestWall ?? fallbackWall;
+    if (chosenWall) {
+      return { x: chosenWall.x, y: chosenWall.y, kind: 'wall' };
+    }
+
+    // Priority 3: Generator Core
+    return { x: this.generator.x, y: this.generator.y, kind: 'generator' };
+  }
+
+  private findAirCyborgTarget(fromX: number, fromY: number, enemyId?: number): {
+    x: number;
+    y: number;
+    kind: 'tower' | 'generator';
+  } {
+    // Priority 1: Focus across the 4 Defense Towers (distribute pairs across towers when multiple exist)
+    if (this.towers.length > 0) {
+      const sorted = [...this.towers].sort(
+        (a, b) => Math.hypot(a.x - fromX, a.y - fromY) - Math.hypot(b.x - fromX, b.y - fromY),
+      );
+      const pickIdx =
+        enemyId !== undefined && sorted.length > 1 ? enemyId % Math.min(2, sorted.length) : 0;
+      const chosen = sorted[pickIdx];
+      return { x: chosen.x, y: chosen.y, kind: 'tower' };
+    }
+    // Priority 2: Generator Core
+    return { x: this.generator.x, y: this.generator.y, kind: 'generator' };
+  }
+
+  private findScorpionTarget(fromX: number, fromY: number): {
+    x: number;
+    y: number;
+    kind: 'tower' | 'wall' | 'player' | 'generator';
+    ref?: BuildZoneEntity | DefenseTowerEntity;
+  } {
+    // Priority 1: Defense Towers & Built Walls/Gates
+    let bestStruct: {
+      x: number;
+      y: number;
+      kind: 'tower' | 'wall';
+      ref: BuildZoneEntity | DefenseTowerEntity;
+    } | null = null;
+    let bestD = Infinity;
+
+    for (const t of this.towers) {
+      const d = Math.hypot(t.x - fromX, t.y - fromY);
+      if (d < bestD) {
+        bestD = d;
+        bestStruct = { x: t.x, y: t.y, kind: 'tower', ref: t };
+      }
+    }
+    for (const bz of this.buildZones) {
+      if (!bz.isBuilt) continue;
+      const d = Math.hypot(bz.x - fromX, bz.y - fromY);
+      if (d < bestD) {
+        bestD = d;
+        bestStruct = { x: bz.x, y: bz.y, kind: 'wall', ref: bz };
+      }
+    }
+    if (bestStruct) return bestStruct;
+
+    // Priority 2: Anything nearby (Player or Generator Core)
+    const dPlayer = Math.hypot(this.player.x - fromX, this.player.y - fromY);
+    const dGen = Math.hypot(this.generator.x - fromX, this.generator.y - fromY);
+    if (dPlayer <= dGen) {
+      return { x: this.player.x, y: this.player.y, kind: 'player' };
+    }
+    return { x: this.generator.x, y: this.generator.y, kind: 'generator' };
+  }
+
+  private findSimpleDroneTarget(fromX: number, fromY: number): { x: number; y: number } {
+    // Targets nearest among Generator Core or Defense Towers
+    let bestX = this.generator.x;
+    let bestY = this.generator.y;
+    let bestD = Math.hypot(bestX - fromX, bestY - fromY);
+
+    for (const t of this.towers) {
+      const d = Math.hypot(t.x - fromX, t.y - fromY);
+      if (d < bestD) {
+        bestD = d;
+        bestX = t.x;
+        bestY = t.y;
+      }
+    }
+    return { x: bestX, y: bestY };
   }
 
   private findStructureTarget(fromX: number, fromY: number): {
@@ -1299,7 +1565,12 @@ export class ArcticGameEngine {
     const solidsAll = this.getSolidBoxes();
     const solidsNoWalls = this.getSolidBoxes({ ignoreBuildZones: true });
     const deadEnemyIds = new Set<number>();
-    const spawnQueue: { type: EnemyType; x: number; y: number }[] = [];
+    const spawnQueue: {
+      type: EnemyType;
+      x: number;
+      y: number;
+      dropFrom?: { x: number; y: number; duration: number };
+    }[] = [];
 
     for (const e of this.enemies) {
       if (deadEnemyIds.has(e.id)) continue;
@@ -1313,12 +1584,14 @@ export class ArcticGameEngine {
 
       if (e.type === 'monster') {
         e.wallAttackTimer = Math.max(0, e.wallAttackTimer - dt);
+        e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
         const dx = this.player.x - e.x;
         const dy = this.player.y - e.y;
         const dist = Math.hypot(dx, dy) || 1;
         e.vx = (dx / dist) * e.speed;
         e.vy = (dy / dist) * e.speed;
         if (Math.abs(dx) > 0.1) e.flipH = dx < 0;
+        e.facingDir = vectorToFacingDir(dx, dy);
 
         const moved = this.moveWithCollision(
           e.x,
@@ -1334,30 +1607,78 @@ export class ArcticGameEngine {
         e.x = moved.x;
         e.y = moved.y;
 
-        // Kamikaze on Player
-        if (aabbOverlap(e.x, e.y, ext.hw, ext.hh, this.player.x, this.player.y + 8, 8, 8)) {
-          this.damagePlayer(15);
-          this.killEnemy(e, deadEnemyIds, true);
-          continue;
+        // Wind up frost-slash animation as Monster 1 closes in on Player
+        if (dist <= 44 && e.wallAttackTimer <= 0.15) {
+          e.attackAnimTimer = Math.max(e.attackAnimTimer, 0.24);
+        }
+
+        // Melee frost-slash attack on Player contact
+        if (aabbOverlap(e.x, e.y, ext.hw + 4, ext.hh + 4, this.player.x, this.player.y + 6, 10, 10)) {
+          if (e.wallAttackTimer <= 0) {
+            this.damagePlayer(15);
+            e.wallAttackTimer = 0.8;
+            e.attackAnimTimer = 0.36;
+            this.spawnFrostAttackParticles(
+              (e.x + this.player.x) * 0.5,
+              (e.y + this.player.y) * 0.5,
+            );
+            // Slight recoil nudge so the attack strike stays visible
+            e.x -= (dx / dist) * 10;
+            e.y -= (dy / dist) * 10;
+          }
         }
 
         // Attack blocking wall
         for (const col of moved.collided) {
           if (col.kind === 'build_zone' && col.ref && e.wallAttackTimer <= 0) {
-            this.damageBuildZone(col.ref as BuildZoneEntity, 15);
+            const bz = col.ref as BuildZoneEntity;
+            this.damageBuildZone(bz, 15);
             e.wallAttackTimer = 0.8;
+            e.attackAnimTimer = 0.34;
+            this.spawnFrostAttackParticles((e.x + bz.x) * 0.5, (e.y + bz.y) * 0.5);
             break;
           }
         }
       } else if (e.type === 'robot') {
+        // Droid 1 (Ciborgue 1): approaches target and shoots with pistol fire rate (0.4s) & damage (15)
         e.wallAttackTimer = Math.max(0, e.wallAttackTimer - dt);
+        e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
+        e.fireTimer = Math.max(0, e.fireTimer - dt);
+
         const target = this.findStructureTarget(e.x, e.y);
         const dx = target.x - e.x;
         const dy = target.y - e.y;
         const dist = Math.hypot(dx, dy) || 1;
-        e.vx = (dx / dist) * e.speed;
-        e.vy = (dy / dist) * e.speed;
+        const dirX = dx / dist;
+        const dirY = dy / dist;
+
         if (Math.abs(dx) > 0.1) e.flipH = dx < 0;
+        e.facingDir = vectorToFacingDir(dx, dy);
+        e.rotation = Math.atan2(dirY, dirX);
+
+        if (dist > 175) {
+          e.vx = dirX * e.speed;
+          e.vy = dirY * e.speed;
+        } else {
+          e.vx = 0;
+          e.vy = 0;
+          if (e.fireTimer <= 0) {
+            this.projectiles.push({
+              id: this.nextId++,
+              owner: 'robot',
+              x: e.x + dirX * 20,
+              y: e.y + dirY * 20,
+              vx: dirX * WEAPONS.pistol.bulletSpeed,
+              vy: dirY * WEAPONS.pistol.bulletSpeed,
+              rotation: e.rotation,
+              damage: WEAPONS.pistol.bulletDamage,
+              lifetime: WEAPONS.pistol.bulletLifetime,
+              radius: 4,
+            });
+            e.fireTimer = WEAPONS.pistol.fireRate;
+            e.attackAnimTimer = 0.18;
+          }
+        }
 
         const moved = this.moveWithCollision(
           e.x,
@@ -1372,31 +1693,16 @@ export class ArcticGameEngine {
         );
         e.x = moved.x;
         e.y = moved.y;
-
-        for (const col of moved.collided) {
-          if (e.wallAttackTimer <= 0) {
-            if (col.kind === 'generator') {
-              this.damageGenerator(25);
-              this.killEnemy(e, deadEnemyIds, true);
-              break;
-            } else if (col.kind === 'tower' && col.ref) {
-              this.damageTower(col.ref as DefenseTowerEntity, 25);
-              this.killEnemy(e, deadEnemyIds, true);
-              break;
-            } else if (col.kind === 'build_zone' && col.ref) {
-              this.damageBuildZone(col.ref as BuildZoneEntity, 25);
-              this.killEnemy(e, deadEnemyIds, true);
-              break;
-            }
-          }
-        }
       } else if (e.type === 'cyborg_ranged') {
+        e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
         const target = this.findStructureTarget(e.x, e.y);
         const toX = target.x - e.x;
         const toY = target.y - e.y;
         const dist = Math.hypot(toX, toY) || 1;
         const dirX = toX / dist;
         const dirY = toY / dist;
+        e.facingDir = vectorToFacingDir(toX, toY);
+        e.rotation = Math.atan2(dirY, dirX);
 
         if (e.behaviorState === 'approach') {
           if (dist < 160) {
@@ -1417,12 +1723,12 @@ export class ArcticGameEngine {
           e.vy = 0;
           e.shotTimer = Math.max(0, e.shotTimer - dt);
           if (e.shotTimer <= 0) {
-            const angle = Math.atan2(dirY, dirX);
+            const angle = e.rotation;
             this.projectiles.push({
               id: this.nextId++,
               owner: 'cyborg',
-              x: e.x + dirX * 14,
-              y: e.y + dirY * 14,
+              x: e.x + dirX * 18,
+              y: e.y + dirY * 18,
               vx: dirX * 360,
               vy: dirY * 360,
               rotation: angle,
@@ -1430,6 +1736,7 @@ export class ArcticGameEngine {
               lifetime: 1.2,
               radius: 4,
             });
+            e.attackAnimTimer = 0.095;
             e.shotsRemaining -= 1;
             if (e.shotsRemaining <= 0) {
               e.behaviorState = 'reposition';
@@ -1473,12 +1780,15 @@ export class ArcticGameEngine {
         e.y = moved.y;
 
         if (Math.abs(dirX) > 0.01) {
-          e.flipH = e.behaviorState === 'burst' ? dirX > 0 : dirX < 0;
+          e.flipH = dirX < 0;
         }
       } else if (e.type === 'spider_mother') {
         e.eggTimer -= dt;
+        e.eggAnimTimer = Math.max(0, e.eggAnimTimer - dt);
+        e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
         if (e.eggTimer <= 0) {
           e.eggTimer = 5.0;
+          e.eggAnimTimer = 0.7;
           for (let i = 0; i < 3; i++) {
             const a = Math.random() * Math.PI * 2;
             spawnQueue.push({
@@ -1495,6 +1805,11 @@ export class ArcticGameEngine {
         e.vx = (dx / dist) * e.speed;
         e.vy = (dy / dist) * e.speed;
         if (Math.abs(dx) > 0.05) e.flipH = dx < 0;
+        e.facingDir = vectorToFacingDir(dx, dy);
+
+        if (dist < 56) {
+          e.attackAnimTimer = Math.max(e.attackAnimTimer, 0.25);
+        }
 
         // Passes through built walls!
         const moved = this.moveWithCollision(
@@ -1513,15 +1828,23 @@ export class ArcticGameEngine {
 
         if (Math.hypot(e.x - this.player.x, e.y - (this.player.y + 8)) < 29) {
           this.damagePlayer(15);
+          this.spawnFrostAttackParticles((e.x + this.player.x) * 0.5, (e.y + this.player.y) * 0.5);
           this.killEnemy(e, deadEnemyIds, true);
         }
       } else if (e.type === 'spider_baby') {
+        e.spawnAnimTimer = Math.max(0, e.spawnAnimTimer - dt);
+        e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
         const dx = this.player.x - e.x;
         const dy = this.player.y - e.y;
         const dist = Math.hypot(dx, dy) || 1;
         e.vx = (dx / dist) * e.speed;
         e.vy = (dy / dist) * e.speed;
         if (Math.abs(dx) > 0.05) e.flipH = dx < 0;
+        e.facingDir = vectorToFacingDir(dx, dy);
+
+        if (dist < 38) {
+          e.attackAnimTimer = Math.max(e.attackAnimTimer, 0.2);
+        }
 
         // Passes through built walls!
         const moved = this.moveWithCollision(
@@ -1540,7 +1863,8 @@ export class ArcticGameEngine {
 
         if (Math.hypot(e.x - this.player.x, e.y - (this.player.y + 8)) < 17) {
           this.damagePlayer(3);
-          this.killEnemy(e, deadEnemyIds, false);
+          this.spawnFrostAttackParticles((e.x + this.player.x) * 0.5, (e.y + this.player.y) * 0.5);
+          this.killEnemy(e, deadEnemyIds, true);
         }
       } else if (e.type === 'tank') {
         e.cannonTimer = Math.max(0, e.cannonTimer - dt);
@@ -1553,6 +1877,7 @@ export class ArcticGameEngine {
         const dirX = dx / dist;
         const dirY = dy / dist;
         e.rotation = Math.atan2(dirY, dirX);
+        if (Math.abs(dirX) > 0.05) e.flipH = dirX < 0;
 
         if (dist > 280) {
           e.vx = dirX * e.speed;
@@ -1574,7 +1899,7 @@ export class ArcticGameEngine {
               radius: 7,
             });
             e.cannonTimer = 4.5;
-            e.cannonAnimTimer = 0.35;
+            e.cannonAnimTimer = 0.48;
           }
         }
 
@@ -1592,16 +1917,18 @@ export class ArcticGameEngine {
         e.x = moved.x;
         e.y = moved.y;
 
-        // Droid deployment around target structure (exact match to EnemyTank.gd)
+        // Droid deployment visibly emerging from the Tank's front ramp
         if (e.isDeploying) {
           e.deployAnimTime += dt;
           e.deploymentSpawnTimer -= dt;
           if (e.deploymentSpawnTimer <= 0) {
-            const angle = (Math.PI * 2 * e.deployedDroids) / 5;
+            const perpX = -dirY;
+            const perpY = dirX;
+            const spread = (e.deployedDroids - 2) * 14;
             spawnQueue.push({
               type: 'droid',
-              x: target.x + Math.cos(angle) * 64,
-              y: target.y + Math.sin(angle) * 64,
+              x: e.x + dirX * 36 + perpX * spread,
+              y: e.y + dirY * 36 + perpY * spread,
             });
             e.deployedDroids += 1;
             if (e.deployedDroids >= 5) {
@@ -1622,6 +1949,7 @@ export class ArcticGameEngine {
           }
         }
       } else if (e.type === 'droid') {
+        e.spawnAnimTimer = Math.max(0, e.spawnAnimTimer - dt);
         e.fireTimer = Math.max(0, e.fireTimer - dt);
         e.shootAnimTimer = Math.max(0, e.shootAnimTimer - dt);
 
@@ -1630,6 +1958,7 @@ export class ArcticGameEngine {
         const dist = Math.hypot(dx, dy) || 1;
         const dirX = dx / dist;
         const dirY = dy / dist;
+        e.rotation = Math.atan2(dirY, dirX);
 
         if (dist > 240) {
           e.vx = dirX * e.speed;
@@ -1641,17 +1970,17 @@ export class ArcticGameEngine {
             this.projectiles.push({
               id: this.nextId++,
               owner: 'droid',
-              x: e.x + dirX * 14,
-              y: e.y + dirY * 14,
+              x: e.x + dirX * 16,
+              y: e.y + dirY * 16,
               vx: dirX * 600,
               vy: dirY * 600,
-              rotation: Math.atan2(dirY, dirX),
+              rotation: e.rotation,
               damage: 15,
               lifetime: 0.9,
               radius: 4,
             });
             e.fireTimer = 0.4;
-            e.shootAnimTimer = 0.15;
+            e.shootAnimTimer = 0.2;
           }
         }
 
@@ -1670,6 +1999,557 @@ export class ArcticGameEngine {
         e.y = moved.y;
 
         if (Math.abs(dirX) > 0.01) e.flipH = dirX < 0;
+        e.facingDir = vectorToFacingDir(dx, dy);
+      } else if (e.type === 'monster2') {
+        // Monster 2: 20% faster than Monster 1, focuses player, leaps and slams with AoE ice burst
+        e.wallAttackTimer = Math.max(0, e.wallAttackTimer - dt);
+        e.leapCooldown = Math.max(0, e.leapCooldown - dt);
+        e.slamAnimTimer = Math.max(0, e.slamAnimTimer - dt);
+
+        const dx = this.player.x - e.x;
+        const dy = this.player.y - e.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (Math.abs(dx) > 0.1) e.flipH = dx < 0;
+        e.facingDir = vectorToFacingDir(dx, dy);
+
+        if (e.leapTimer > 0) {
+          e.leapTimer = Math.max(0, e.leapTimer - dt);
+          const t = 1 - e.leapTimer / Math.max(0.01, e.leapDuration);
+          e.x = e.leapStartX + (e.leapTargetX - e.leapStartX) * t;
+          e.y = e.leapStartY + (e.leapTargetY - e.leapStartY) * t;
+          e.vx = (e.leapTargetX - e.leapStartX) / Math.max(0.01, e.leapDuration);
+          e.vy = (e.leapTargetY - e.leapStartY) / Math.max(0.01, e.leapDuration);
+
+          if (e.leapTimer <= 0) {
+            // Landed! Trigger ice AoE shockwave slam
+            e.slamAnimTimer = 0.44;
+            e.leapCooldown = 2.1;
+            this.spawnIceSlamParticles(e.x, e.y);
+            this.triggerShake(3.2, 0.14);
+
+            const slamRadius = 56;
+            if (Math.hypot(this.player.x - e.x, this.player.y + 6 - e.y) <= slamRadius) {
+              this.damagePlayer(15);
+            }
+            for (const bz of this.buildZones) {
+              if (!bz.isBuilt || (bz.isGate && bz.isGateOpen)) continue;
+              if (Math.hypot(bz.x - e.x, bz.y - e.y) <= slamRadius + 16) {
+                this.damageBuildZone(bz, 15);
+              }
+            }
+          }
+        } else if (e.slamAnimTimer > 0) {
+          e.vx = 0;
+          e.vy = 0;
+        } else {
+          if (dist <= 115 && dist > 32 && e.leapCooldown <= 0) {
+            e.leapStartX = e.x;
+            e.leapStartY = e.y;
+            e.leapTargetX = this.player.x;
+            e.leapTargetY = this.player.y;
+            e.leapDuration = 0.42;
+            e.leapTimer = 0.42;
+          } else {
+            e.vx = (dx / dist) * e.speed;
+            e.vy = (dy / dist) * e.speed;
+            const moved = this.moveWithCollision(
+              e.x,
+              e.y,
+              e.vx,
+              e.vy,
+              dt,
+              ext.hw,
+              ext.hh,
+              ext.yOff,
+              solidsAll,
+            );
+            e.x = moved.x;
+            e.y = moved.y;
+
+            // Contact melee fallback when leap is on cooldown
+            if (
+              aabbOverlap(e.x, e.y, ext.hw + 4, ext.hh + 4, this.player.x, this.player.y + 6, 10, 10) &&
+              e.wallAttackTimer <= 0
+            ) {
+              this.damagePlayer(15);
+              e.wallAttackTimer = 0.8;
+              e.slamAnimTimer = 0.34;
+              this.spawnIceSlamParticles(e.x, e.y);
+              e.x -= (dx / dist) * 10;
+              e.y -= (dy / dist) * 10;
+            }
+
+            // Attack blocking walls
+            for (const col of moved.collided) {
+              if (col.kind === 'build_zone' && col.ref && e.wallAttackTimer <= 0) {
+                const bz = col.ref as BuildZoneEntity;
+                this.damageBuildZone(bz, 15);
+                e.wallAttackTimer = 0.8;
+                e.slamAnimTimer = 0.34;
+                this.spawnIceSlamParticles((e.x + bz.x) * 0.5, (e.y + bz.y) * 0.5);
+                break;
+              }
+            }
+          }
+        }
+      } else if (e.type === 'spaceship') {
+        // Spaceship Airship: slow orbiting dreadnought alternating move -> shoot -> deploy
+        e.fireTimer = Math.max(0, e.fireTimer - dt);
+        e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
+        e.shipPhaseTimer = Math.max(0, e.shipPhaseTimer - dt);
+
+        const target = this.findSpaceshipTarget(e.x, e.y);
+        const tdx = target.x - e.x;
+        const tdy = target.y - e.y;
+        const tDist = Math.hypot(tdx, tdy) || 1;
+        e.rotation = Math.atan2(tdy, tdx);
+
+        if (e.shipPhase === 'move') {
+          // Orbit smoothly around the arena at ~330px radius (flies over all walls)
+          const orbitRadius = 330;
+          const desiredAngle = e.shipOrbitAngle + e.shipOrbitDir * 0.3 * dt;
+          e.shipOrbitAngle = desiredAngle;
+          const goalX = this.generator.x + Math.cos(desiredAngle) * orbitRadius;
+          const goalY = this.generator.y + Math.sin(desiredAngle) * orbitRadius;
+          const mx = goalX - e.x;
+          const my = goalY - e.y;
+          const mDist = Math.hypot(mx, my) || 1;
+          const moveSpd = Math.min(e.speed, mDist / Math.max(0.016, dt));
+          e.vx = (mx / mDist) * moveSpd;
+          e.vy = (my / mDist) * moveSpd;
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+
+          if (Math.abs(e.vx) > 1) e.flipH = e.vx < 0;
+          e.facingDir = vectorToFacingDir(e.vx, e.vy);
+
+          if (e.shipPhaseTimer <= 0) {
+            // Choreographed cycle:
+            // 0 (on spawn): Bay deploy (4 Simple Drones + 2 Scorpions) -> Move 2s
+            // 1: Main hatch deploy (2 Air Cyborgs focusing the 4 towers) -> Shoot -> Move 2s
+            // 2: Shoot -> Move 2s -> repeat Bay deploy!
+            const step = e.shipCycleCount % 3;
+            e.shipCycleCount += 1;
+            if (step === 0) {
+              e.shipPhase = 'deploy';
+              e.shipHatchMode = 'main';
+              e.shipPhaseTimer = 1.65;
+              e.deployAnimTime = 0;
+              e.deployedDroids = 0;
+            } else if (step === 1) {
+              e.shipPhase = 'shoot';
+              e.shipPhaseTimer = 2.2;
+              e.fireTimer = 0.15;
+            } else {
+              e.shipPhase = 'deploy';
+              e.shipHatchMode = 'bay';
+              e.shipPhaseTimer = 1.65;
+              e.deployAnimTime = 0;
+              e.deployedDroids = 0;
+            }
+          }
+        } else if (e.shipPhase === 'shoot') {
+          // Hover while firing high-damage long-range twin plasma cannons focusing the 4 towers
+          e.vx *= 0.85;
+          e.vy *= 0.85;
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (Math.abs(tdx) > 1) e.flipH = tdx < 0;
+          e.facingDir = vectorToFacingDir(tdx, tdy);
+
+          if (e.fireTimer <= 0) {
+            const dirX = tdx / tDist;
+            const dirY = tdy / tDist;
+            const perpX = -dirY * 11;
+            const perpY = dirX * 11;
+            for (const side of [-1, 1]) {
+              this.projectiles.push({
+                id: this.nextId++,
+                owner: 'spaceship',
+                x: e.x + dirX * 28 + perpX * side,
+                y: e.y + dirY * 28 + perpY * side,
+                vx: dirX * 460,
+                vy: dirY * 460,
+                rotation: e.rotation,
+                damage: 28,
+                lifetime: 2.2,
+                radius: 6,
+              });
+            }
+            e.fireTimer = 0.42;
+            e.attackAnimTimer = 0.24;
+          }
+
+          if (e.shipPhaseTimer <= 0) {
+            e.shipPhase = 'move';
+            e.shipPhaseTimer = 2.0;
+          }
+        } else {
+          // Deploy phase: open hatch from long range & drop sub-enemies with shadow silhouette effect
+          e.vx = 0;
+          e.vy = 0;
+          e.deployAnimTime += dt;
+          const activeSubs = this.enemies.filter(
+            (sub) =>
+              sub.type === 'air_cyborg' ||
+              sub.type === 'scorpion_drone' ||
+              sub.type === 'simple_drone',
+          ).length;
+
+          if (e.deployedDroids === 0 && e.deployAnimTime >= 0.72) {
+            e.deployedDroids = 1;
+            if (activeSubs < 26) {
+              // Always deploy 4 small escort Simple Drones alongside every drop (both Air Cyborgs and Scorpions)
+              for (const ox of [-46, -16, 16, 46]) {
+                spawnQueue.push({
+                  type: 'simple_drone',
+                  x: e.x + ox,
+                  y: e.y + 32,
+                  dropFrom: { x: e.x + ox * 0.35, y: e.y + 6, duration: 0.4 },
+                });
+              }
+
+              if (e.shipHatchMode === 'main') {
+                // Main hatch: release a PAIR of Air Cyborgs escorted by the 4 Simple Drones
+                for (const ox of [-26, 26]) {
+                  spawnQueue.push({
+                    type: 'air_cyborg',
+                    x: e.x + ox,
+                    y: e.y + 44,
+                    dropFrom: { x: e.x + ox * 0.4, y: e.y + 8, duration: 0.65 },
+                  });
+                }
+              } else {
+                // Bay hatch: release 2 small Scorpion Drones escorted by the 4 Simple Drones
+                for (const ox of [-28, 28]) {
+                  spawnQueue.push({
+                    type: 'scorpion_drone',
+                    x: e.x + ox,
+                    y: e.y + 46,
+                    dropFrom: { x: e.x + ox * 0.4, y: e.y + 8, duration: 0.45 },
+                  });
+                }
+              }
+            }
+          }
+
+          if (e.shipPhaseTimer <= 0) {
+            if (e.shipHatchMode === 'main') {
+              // After releasing Air Cyborgs, unleash high-damage cannon barrage
+              e.shipPhase = 'shoot';
+              e.shipPhaseTimer = 2.2;
+              e.fireTimer = 0.2;
+            } else {
+              // After releasing 4 drones + 2 scorpions, move for 2 seconds before releasing Air Cyborgs
+              e.shipPhase = 'move';
+              e.shipPhaseTimer = 2.0;
+            }
+          }
+        }
+      } else if (e.type === 'air_cyborg') {
+        // Sub-enemy 1: Air Cyborg — shadow drop, fast jetpack flight, machine gun bursts + AoE missiles when anyone is close
+        e.missileAnimTimer = Math.max(0, e.missileAnimTimer - dt);
+        e.missileCooldown = Math.max(0, e.missileCooldown - dt);
+        e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
+
+        if (e.shadowDropTimer > 0) {
+          e.shadowDropTimer = Math.max(0, e.shadowDropTimer - dt);
+          e.vx = 0;
+          e.vy = 0;
+          continue;
+        }
+
+        const target = this.findAirCyborgTarget(e.x, e.y, e.id);
+        const dx = target.x - e.x;
+        const dy = target.y - e.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const dirX = dx / dist;
+        const dirY = dy / dist;
+        e.rotation = Math.atan2(dy, dx);
+        if (Math.abs(dx) > 6) e.flipH = dx < 0;
+        e.facingDir = vectorToFacingDirStable(e.facingDir, dx, dy);
+
+        if (e.missileAnimTimer > 0) {
+          e.vx = 0;
+          e.vy = 0;
+        } else if (e.behaviorState === 'approach') {
+          if (dist <= 205) {
+            e.vx = 0;
+            e.vy = 0;
+            // Check if ANY target (player, wall, tower, or another enemy) is nearby when stopping
+            let anyNearby = Math.hypot(this.player.x - e.x, this.player.y - e.y) <= 125;
+            if (!anyNearby) {
+              for (const t of this.towers) {
+                if (Math.hypot(t.x - e.x, t.y - e.y) <= 125) {
+                  anyNearby = true;
+                  break;
+                }
+              }
+            }
+            if (!anyNearby) {
+              for (const bz of this.buildZones) {
+                if (bz.isBuilt && Math.hypot(bz.x - e.x, bz.y - e.y) <= 125) {
+                  anyNearby = true;
+                  break;
+                }
+              }
+            }
+            if (!anyNearby) {
+              for (const other of this.enemies) {
+                if (
+                  other.id !== e.id &&
+                  other.type !== 'spaceship' &&
+                  Math.hypot(other.x - e.x, other.y - e.y) <= 125
+                ) {
+                  anyNearby = true;
+                  break;
+                }
+              }
+            }
+
+            if (anyNearby && e.missileCooldown <= 0) {
+              // Launch 4 radial AoE missiles hitting everything around
+              e.missileAnimTimer = 0.82;
+              e.missileCooldown = 4.2;
+              for (let m = 0; m < 4; m++) {
+                const mAngle = e.rotation + (m * Math.PI) / 2 + 0.35;
+                this.projectiles.push({
+                  id: this.nextId++,
+                  owner: 'air_missile',
+                  x: e.x + Math.cos(mAngle) * 14,
+                  y: e.y + Math.sin(mAngle) * 14,
+                  vx: Math.cos(mAngle) * 230,
+                  vy: Math.sin(mAngle) * 230,
+                  rotation: mAngle,
+                  damage: 18,
+                  lifetime: 0.45,
+                  radius: 6,
+                  aoeRadius: 68,
+                  sourceEnemyId: e.id,
+                });
+              }
+              e.behaviorState = 'burst';
+              e.shotsRemaining = 8;
+              e.shotTimer = 0.85;
+            } else {
+              e.behaviorState = 'burst';
+              e.shotsRemaining = 10;
+              e.shotTimer = 0;
+            }
+          } else {
+            // Flies quickly with jetpack (glides smoothly over walls)
+            e.vx = dirX * e.speed;
+            e.vy = dirY * e.speed;
+            e.x += e.vx * dt;
+            e.y += e.vy * dt;
+          }
+        } else if (e.behaviorState === 'burst') {
+          e.vx = 0;
+          e.vy = 0;
+          e.shotTimer = Math.max(0, e.shotTimer - dt);
+          if (e.shotTimer <= 0) {
+            this.projectiles.push({
+              id: this.nextId++,
+              owner: 'air_cyborg',
+              x: e.x + dirX * 18,
+              y: e.y + dirY * 18,
+              vx: dirX * 540,
+              vy: dirY * 540,
+              rotation: e.rotation,
+              damage: 5,
+              lifetime: 0.9,
+              radius: 4,
+            });
+            e.attackAnimTimer = 0.08;
+            e.shotsRemaining -= 1;
+            if (e.shotsRemaining <= 0) {
+              e.behaviorState = 'reposition';
+              e.repositionTimer = 1.2;
+              e.repositionSide *= -1;
+            } else {
+              // Machine gun fire rate!
+              e.shotTimer = WEAPONS.machinegun.fireRate;
+            }
+          }
+        } else {
+          // Reposition / strafe
+          e.repositionTimer = Math.max(0, e.repositionTimer - dt);
+          const strafeX = -dirY * e.repositionSide;
+          const strafeY = dirX * e.repositionSide;
+          e.vx = strafeX * e.speed * 0.85;
+          e.vy = strafeY * e.speed * 0.85;
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (e.repositionTimer <= 0) {
+            e.behaviorState = 'approach';
+          }
+        }
+      } else if (e.type === 'scorpion_drone') {
+        // Sub-enemy 2: Scorpion Drone — rolls as ball, transforms into scorpion, claws close + tail laser at pistol cadence
+        e.fireTimer = Math.max(0, e.fireTimer - dt);
+        e.shootAnimTimer = Math.max(0, e.shootAnimTimer - dt);
+        e.clawAnimTimer = Math.max(0, e.clawAnimTimer - dt);
+        e.wallAttackTimer = Math.max(0, e.wallAttackTimer - dt);
+
+        if (e.shadowDropTimer > 0) {
+          e.shadowDropTimer = Math.max(0, e.shadowDropTimer - dt);
+          continue;
+        }
+
+        const target = this.findScorpionTarget(e.x, e.y);
+        const dx = target.x - e.x;
+        const dy = target.y - e.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const dirX = dx / dist;
+        const dirY = dy / dist;
+        e.rotation = Math.atan2(dy, dx);
+        if (Math.abs(dx) > 0.1) e.flipH = dx < 0;
+        e.facingDir = vectorToFacingDir(dx, dy);
+
+        if (e.scorpionForm === 'ball') {
+          e.formTimer -= dt;
+          e.vx = dirX * 115;
+          e.vy = dirY * 115;
+          const moved = this.moveWithCollision(
+            e.x,
+            e.y,
+            e.vx,
+            e.vy,
+            dt,
+            ext.hw,
+            ext.hh,
+            ext.yOff,
+            solidsAll,
+          );
+          e.x = moved.x;
+          e.y = moved.y;
+          if (e.formTimer <= 0 || moved.collided.length > 0 || dist <= 130) {
+            e.scorpionForm = 'unfold';
+            e.formTimer = 0.55;
+            e.vx = 0;
+            e.vy = 0;
+          }
+        } else if (e.scorpionForm === 'unfold') {
+          e.formTimer -= dt;
+          e.vx = 0;
+          e.vy = 0;
+          if (e.formTimer <= 0) {
+            e.scorpionForm = 'scorpion';
+          }
+        } else {
+          // Active Scorpion form
+          if (dist > 175) {
+            e.vx = dirX * e.speed;
+            e.vy = dirY * e.speed;
+          } else if (dist > 44) {
+            // Advance slowly while firing tail lasers at pistol cadence
+            e.vx = dirX * e.speed * 0.5;
+            e.vy = dirY * e.speed * 0.5;
+            if (e.fireTimer <= 0) {
+              this.projectiles.push({
+                id: this.nextId++,
+                owner: 'scorpion_laser',
+                x: e.x + dirX * 16,
+                y: e.y + dirY * 16 - 4,
+                vx: dirX * 520,
+                vy: dirY * 520,
+                rotation: e.rotation,
+                damage: 12,
+                lifetime: 0.9,
+                radius: 4,
+              });
+              e.fireTimer = WEAPONS.pistol.fireRate;
+              e.shootAnimTimer = 0.24;
+            }
+          } else {
+            e.vx = 0;
+            e.vy = 0;
+            // Melee claw attack up close
+            if (e.wallAttackTimer <= 0) {
+              e.wallAttackTimer = 0.7;
+              e.clawAnimTimer = 0.36;
+              if (target.kind === 'tower' && target.ref) {
+                this.damageTower(target.ref as DefenseTowerEntity, 12);
+              } else if (target.kind === 'wall' && target.ref) {
+                this.damageBuildZone(target.ref as BuildZoneEntity, 12);
+              } else if (target.kind === 'player') {
+                this.damagePlayer(12);
+              } else {
+                this.damageGenerator(12);
+              }
+            }
+          }
+
+          const moved = this.moveWithCollision(
+            e.x,
+            e.y,
+            e.vx,
+            e.vy,
+            dt,
+            ext.hw,
+            ext.hh,
+            ext.yOff,
+            solidsAll,
+          );
+          e.x = moved.x;
+          e.y = moved.y;
+
+          // Claw attack on any blocking wall
+          for (const col of moved.collided) {
+            if (col.kind === 'build_zone' && col.ref && e.wallAttackTimer <= 0) {
+              this.damageBuildZone(col.ref as BuildZoneEntity, 12);
+              e.wallAttackTimer = 0.7;
+              e.clawAnimTimer = 0.36;
+              break;
+            }
+          }
+        }
+      } else if (e.type === 'simple_drone') {
+        // Sub-enemy 3: Simple Flying Drone — 1 HP, ignores wall collisions, targets Core/Towers, shoots at pistol cadence
+        e.fireTimer = Math.max(0, e.fireTimer - dt);
+        e.shootAnimTimer = Math.max(0, e.shootAnimTimer - dt);
+
+        if (e.shadowDropTimer > 0) {
+          e.shadowDropTimer = Math.max(0, e.shadowDropTimer - dt);
+          continue;
+        }
+
+        const target = this.findSimpleDroneTarget(e.x, e.y);
+        const dx = target.x - e.x;
+        const dy = target.y - e.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const dirX = dx / dist;
+        const dirY = dy / dist;
+        e.rotation = Math.atan2(dy, dx);
+        if (Math.abs(dx) > 0.1) e.flipH = dx < 0;
+        e.facingDir = vectorToFacingDir(dx, dy);
+
+        if (dist > 175) {
+          // Flies straight over walls without collision
+          e.vx = dirX * e.speed;
+          e.vy = dirY * e.speed;
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+        } else {
+          e.vx = 0;
+          e.vy = 0;
+          if (e.fireTimer <= 0) {
+            this.projectiles.push({
+              id: this.nextId++,
+              owner: 'simple_drone',
+              x: e.x + dirX * 14,
+              y: e.y + dirY * 14,
+              vx: dirX * 520,
+              vy: dirY * 520,
+              rotation: e.rotation,
+              damage: 8,
+              lifetime: 0.9,
+              radius: 4,
+            });
+            e.fireTimer = WEAPONS.pistol.fireRate;
+            e.shootAnimTimer = 0.22;
+          }
+        }
       }
     }
 
@@ -1678,7 +2558,7 @@ export class ArcticGameEngine {
     }
 
     for (const s of spawnQueue) {
-      this.spawnEnemy(s.type, s.x, s.y);
+      this.spawnEnemy(s.type, s.x, s.y, s.dropFrom);
     }
   }
 
@@ -1691,10 +2571,186 @@ export class ArcticGameEngine {
     deadIds.add(enemy.id);
     this.enemiesKilled += 1;
 
+    const deathConfig: Record<
+      EnemyType,
+      { type: DeathAnimEntity['type']; duration: number }
+    > = {
+      monster: { type: 'monster', duration: 0.48 },
+      monster2: { type: 'monster2', duration: 0.52 },
+      robot: { type: 'droid', duration: 0.52 },
+      droid: { type: 'droid_jr', duration: 0.58 },
+      cyborg_ranged: { type: 'cyborg_ranged', duration: 0.56 },
+      tank: { type: 'tank', duration: 0.72 },
+      spider_mother: { type: 'spider_mother', duration: 0.56 },
+      spider_baby: { type: 'spider_baby', duration: 0.46 },
+      spaceship: { type: 'spaceship', duration: 0.9 },
+      air_cyborg: { type: 'air_cyborg', duration: 0.65 },
+      scorpion_drone: { type: 'scorpion_drone', duration: 0.56 },
+      simple_drone: { type: 'simple_drone', duration: 0.48 },
+    };
+    const cfg = deathConfig[enemy.type];
+    this.deathAnims.push({
+      type: cfg.type,
+      x: enemy.x,
+      y: enemy.y,
+      timer: cfg.duration,
+      duration: cfg.duration,
+      flipH: enemy.flipH,
+    });
+
+    if (enemy.type === 'spaceship') {
+      this.triggerShake(9, 0.45);
+      for (let i = 0; i < 4; i++) {
+        this.spawnExplosionParticles(
+          enemy.x + (Math.random() - 0.5) * 60,
+          enemy.y + (Math.random() - 0.5) * 40,
+        );
+      }
+    } else if (enemy.type === 'tank') {
+      this.triggerShake(5, 0.3);
+      for (let i = 0; i < 2; i++) {
+        this.spawnExplosionParticles(
+          enemy.x + (Math.random() - 0.5) * 36,
+          enemy.y + (Math.random() - 0.5) * 28,
+        );
+      }
+    }
+
     if (dropLootAndParticles) {
       this.spawnDeathParticles(enemy.x, enemy.y);
-      this.spawnEnemyDrop(enemy.x, enemy.y);
+      const dropCount = enemy.type === 'spaceship' ? 5 : enemy.type === 'tank' ? 3 : 1;
+      if (dropCount === 1) {
+        this.spawnEnemyDrop(enemy.x, enemy.y);
+      } else {
+        const guaranteedSpecials = enemy.type === 'spaceship' ? 2 : 1;
+        const spreadRadius = enemy.type === 'spaceship' ? 34 : 24;
+        const baseAngle = Math.random() * Math.PI * 2;
+        for (let i = 0; i < dropCount; i++) {
+          const angle = baseAngle + (Math.PI * 2 * i) / dropCount;
+          const dist = spreadRadius * (0.75 + Math.random() * 0.45);
+          this.spawnEnemyDrop(
+            enemy.x + Math.cos(angle) * dist,
+            enemy.y + Math.sin(angle) * dist,
+            i < guaranteedSpecials,
+          );
+        }
+      }
     }
+  }
+
+  private spawnFrostAttackParticles(x: number, y: number): void {
+    for (let i = 0; i < 12; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 55 + Math.random() * 85;
+      const life = 0.2 + Math.random() * 0.2;
+      this.deathParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 2.5 + Math.random() * 2.5,
+        life,
+        maxLife: life,
+        color: i % 2 === 0 ? '#7dd3fc' : '#e0f2fe',
+      });
+    }
+  }
+
+  private spawnIceSlamParticles(x: number, y: number): void {
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+      const speed = 75 + Math.random() * 95;
+      const life = 0.26 + Math.random() * 0.22;
+      this.deathParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 3 + Math.random() * 3.5,
+        life,
+        maxLife: life,
+        color: i % 3 === 0 ? '#38bdf8' : i % 3 === 1 ? '#bae6fd' : '#ffffff',
+      });
+    }
+  }
+
+  private spawnExplosionParticles(x: number, y: number): void {
+    for (let i = 0; i < 18; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 45 + Math.random() * 110;
+      const life = 0.25 + Math.random() * 0.3;
+      this.deathParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 3.5 + Math.random() * 4,
+        life,
+        maxLife: life,
+        color: i % 3 === 0 ? '#f97316' : i % 3 === 1 ? '#fde047' : '#ef4444',
+      });
+    }
+  }
+
+  private detonateAirMissile(
+    proj: ProjectileEntity,
+    deadEnemyIds: Set<number>,
+  ): void {
+    const r = proj.aoeRadius ?? 68;
+    this.spawnExplosionParticles(proj.x, proj.y);
+    this.triggerShake(2.8, 0.12);
+
+    // Hits Player
+    if (Math.hypot(this.player.x - proj.x, this.player.y + 6 - proj.y) <= r) {
+      this.damagePlayer(proj.damage);
+    }
+    // Hits Generator Core
+    if (Math.hypot(this.generator.x - proj.x, this.generator.y - proj.y) <= r + 14) {
+      this.damageGenerator(proj.damage);
+    }
+    // Hits Defense Towers
+    for (const tower of this.towers) {
+      if (Math.hypot(tower.x - proj.x, tower.y - proj.y) <= r + 14) {
+        this.damageTower(tower, proj.damage);
+      }
+    }
+    // Hits Built Walls & Gates
+    for (const bz of this.buildZones) {
+      if (!bz.isBuilt || (bz.isGate && bz.isGateOpen)) continue;
+      if (Math.hypot(bz.x - proj.x, bz.y - proj.y) <= r + 18) {
+        this.damageBuildZone(bz, proj.damage);
+      }
+    }
+    // Hits other nearby enemies in the blast area
+    for (const other of this.enemies) {
+      if (
+        deadEnemyIds.has(other.id) ||
+        other.id === proj.sourceEnemyId ||
+        other.type === 'spaceship'
+      ) {
+        continue;
+      }
+      if (Math.hypot(other.x - proj.x, other.y - proj.y) <= r) {
+        const appliedDamage =
+          other.type === 'tank' ? Math.max(1, proj.damage * 0.75) : proj.damage;
+        other.hp -= appliedDamage;
+        other.hitFlashTimer = 0.08;
+        if (other.hp <= 0) {
+          this.killEnemy(other, deadEnemyIds, true);
+        }
+      }
+    }
+  }
+
+  private updateDeathAnims(dt: number): void {
+    const surviving: DeathAnimEntity[] = [];
+    for (const da of this.deathAnims) {
+      da.timer -= dt;
+      if (da.timer > 0) {
+        surviving.push(da);
+      }
+    }
+    this.deathAnims = surviving;
   }
 
   private spawnDeathParticles(x: number, y: number): void {
@@ -1714,8 +2770,8 @@ export class ArcticGameEngine {
     }
   }
 
-  private spawnEnemyDrop(x: number, y: number): void {
-    if (Math.random() < SPECIAL_LOOT_CHANCE) {
+  private spawnEnemyDrop(x: number, y: number, forceSpecial = false): void {
+    if (forceSpecial || Math.random() < SPECIAL_LOOT_CHANCE) {
       if (Math.random() < WEAPON_SHARE_OF_SPECIAL) {
         this.loots.push({
           id: this.nextId++,
@@ -1783,13 +2839,18 @@ export class ArcticGameEngine {
       proj.x += proj.vx * dt;
       proj.y += proj.vy * dt;
       proj.lifetime -= dt;
-      if (proj.lifetime <= 0) continue;
+      if (proj.lifetime <= 0) {
+        if (proj.owner === 'air_missile') {
+          this.detonateAirMissile(proj, deadEnemyIds);
+        }
+        continue;
+      }
 
       let consumed = false;
 
       if (proj.owner === 'player' || proj.owner === 'tower') {
         for (const e of this.enemies) {
-          if (deadEnemyIds.has(e.id)) continue;
+          if (deadEnemyIds.has(e.id) || e.shadowDropTimer > 0) continue;
           const ext = getEnemyHalfExtents(e.type);
           if (
             aabbOverlap(
@@ -1803,19 +2864,93 @@ export class ArcticGameEngine {
               ext.hh,
             )
           ) {
-            e.hp -= proj.damage;
+            const appliedDamage =
+              e.type === 'spaceship'
+                ? Math.max(1, proj.damage * 0.65)
+                : e.type === 'tank'
+                  ? Math.max(1, proj.damage * 0.75)
+                  : proj.damage;
+            e.hp -= appliedDamage;
             e.hitFlashTimer = 0.08;
             consumed = true;
             if (e.hp <= 0) {
-              const drops = e.type !== 'spider_baby' && e.type !== 'droid';
-              this.killEnemy(e, deadEnemyIds, drops);
+              this.killEnemy(e, deadEnemyIds, true);
             }
             break;
           }
         }
-      } else if (proj.owner === 'cyborg' || proj.owner === 'tank') {
-        // Hits built walls/gates, defense towers, and generator
+      } else if (proj.owner === 'air_missile') {
+        // Detonates on contact with Player, Generator, Tower, Wall, or any other Enemy
+        let hit =
+          aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, this.player.x, this.player.y + 8, 10, 10) ||
+          aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, this.generator.x, this.generator.y, 18, 18);
+        if (!hit) {
+          for (const tower of this.towers) {
+            if (aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, tower.x, tower.y, 18, 18)) {
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (!hit) {
+          for (const bz of this.buildZones) {
+            if (!bz.isBuilt || (bz.isGate && bz.isGateOpen)) continue;
+            if (aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, bz.x, bz.y, 24, 24)) {
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (!hit) {
+          for (const other of this.enemies) {
+            if (
+              deadEnemyIds.has(other.id) ||
+              other.id === proj.sourceEnemyId ||
+              other.type === 'spaceship'
+            ) {
+              continue;
+            }
+            const ext = getEnemyHalfExtents(other.type);
+            if (aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, other.x, other.y, ext.hw, ext.hh)) {
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (hit) {
+          this.detonateAirMissile(proj, deadEnemyIds);
+          consumed = true;
+        }
+      } else if (
+        proj.owner === 'robot' ||
+        proj.owner === 'cyborg' ||
+        proj.owner === 'tank' ||
+        proj.owner === 'spaceship' ||
+        proj.owner === 'air_cyborg' ||
+        proj.owner === 'scorpion_laser'
+      ) {
+        // Hits built walls/gates, defense towers, generator, and (for scorpion/air_cyborg/spaceship) player
         if (
+          (proj.owner === 'scorpion_laser' ||
+            proj.owner === 'air_cyborg' ||
+            proj.owner === 'spaceship') &&
+          aabbOverlap(
+            proj.x,
+            proj.y,
+            proj.radius,
+            proj.radius,
+            this.player.x,
+            this.player.y + 8,
+            9,
+            9,
+          )
+        ) {
+          this.damagePlayer(proj.damage);
+          consumed = true;
+        }
+
+        if (
+          !consumed &&
           aabbOverlap(
             proj.x,
             proj.y,
@@ -1841,7 +2976,7 @@ export class ArcticGameEngine {
           }
         }
 
-        if (!consumed) {
+        if (!consumed && proj.owner !== 'air_cyborg') {
           for (const bz of this.buildZones) {
             if (!bz.isBuilt || (bz.isGate && bz.isGateOpen)) continue;
             if (aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, bz.x, bz.y, 24, 24)) {
@@ -1850,6 +2985,30 @@ export class ArcticGameEngine {
               break;
             }
           }
+        }
+      } else if (proj.owner === 'simple_drone') {
+        // Flying drone bullets bypass walls and hit Generator Core, Defense Towers, or Player
+        if (
+          aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, this.generator.x, this.generator.y, 16, 16)
+        ) {
+          this.damageGenerator(proj.damage);
+          consumed = true;
+        }
+        if (!consumed) {
+          for (const tower of this.towers) {
+            if (aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, tower.x, tower.y, 16, 16)) {
+              this.damageTower(tower, proj.damage);
+              consumed = true;
+              break;
+            }
+          }
+        }
+        if (
+          !consumed &&
+          aabbOverlap(proj.x, proj.y, proj.radius, proj.radius, this.player.x, this.player.y + 8, 8, 8)
+        ) {
+          this.damagePlayer(proj.damage);
+          consumed = true;
         }
       } else if (proj.owner === 'droid') {
         // Hits Player; blocked by walls/towers/generator

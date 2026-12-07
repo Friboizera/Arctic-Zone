@@ -102,10 +102,10 @@ export function GameView({ assets, onReturnToMenu }: GameViewProps) {
     canvas.addEventListener('touchcancel', onTouchEnd);
 
     let rafId = 0;
-    let lastTime = performance.now();
+    let lastTime: number | null = null;
 
     const loop = (now: number) => {
-      const dt = (now - lastTime) / 1000;
+      const dt = lastTime === null ? 0 : Math.max(0, (now - lastTime) / 1000);
       lastTime = now;
 
       engine.update(dt);
